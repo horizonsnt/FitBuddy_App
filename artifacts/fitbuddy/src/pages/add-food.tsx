@@ -80,6 +80,30 @@ function toBase64(file: File): Promise<string> {
   });
 }
 
+async function resizeImage(file: File, maxDim = 1280, quality = 0.82): Promise<string> {
+  const dataUrl = await toBase64(file);
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = reject;
+    el.src = dataUrl;
+  });
+  let { width, height } = img;
+  if (width <= maxDim && height <= maxDim && file.size < 1_500_000) {
+    return dataUrl;
+  }
+  const scale = Math.min(maxDim / width, maxDim / height, 1);
+  width = Math.round(width * scale);
+  height = Math.round(height * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return dataUrl;
+  ctx.drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
 export default function AddFood() {
   const [, setLocation] = useLocation();
   const searchStr = useSearch();
@@ -192,11 +216,10 @@ export default function AddFood() {
   };
 
   const handlePhotoSelected = async (file: File) => {
-    const base64 = await toBase64(file);
-    setPreviewUrl(base64);
     setPhotoState("analyzing");
-
     try {
+      const base64 = await resizeImage(file);
+      setPreviewUrl(base64);
       const res = await authedFetch(
         "/api/ai/scan-food",
         {

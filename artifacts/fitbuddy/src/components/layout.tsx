@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Apple, BarChart3, Target, Home, ClipboardList, Sun, Moon, Users, LogOut, Settings, CalendarDays, Trophy } from "lucide-react";
+import { Activity, Apple, BarChart3, Target, Home, ClipboardList, Sun, Moon, Users, LogOut, Settings, CalendarDays, Trophy, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { useApp } from "@/contexts/app-context";
 import { useClerk } from "@clerk/react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { data: user } = useCurrentUser();
   const { signOut } = useClerk();
   useReminderScheduler();
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   const NAV_ITEMS = [
     { href: "/dashboard", label: t.nav.dashboard, icon: Home },
@@ -31,6 +32,11 @@ export function Layout({ children }: { children: ReactNode }) {
     { href: "/friends", label: t.nav.friends, icon: Users },
     { href: "/settings", label: t.nav.settings, icon: Settings },
   ];
+
+  // Mobile: show 4 primary items + "More" sheet for the rest
+  const MOBILE_PRIMARY = [NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[2], NAV_ITEMS[3]];
+  const MOBILE_OVERFLOW = NAV_ITEMS.slice(4);
+  const moreLabel = language === "ro" ? "Mai mult" : "More";
 
   const displayName = user?.username ?? "";
 
@@ -164,26 +170,78 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border bg-card z-50 flex items-center justify-around p-1 pb-safe">
-        {NAV_ITEMS.map((item) => {
+      {/* Mobile Bottom Nav (5 slots: 4 primary + More) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border bg-card z-50 grid grid-cols-5 pb-safe">
+        {MOBILE_PRIMARY.map((item) => {
           const Icon = item.icon;
           const isActive = location === item.href || (item.href !== "/dashboard" && location.startsWith(item.href));
           return (
-            <Link key={item.href} href={item.href} className="block">
+            <Link key={item.href} href={item.href} className="flex">
               <div
                 className={cn(
-                  "flex flex-col items-center gap-0.5 p-2",
+                  "flex flex-col items-center justify-center gap-0.5 w-full py-2",
                   isActive ? "text-primary" : "text-muted-foreground"
                 )}
               >
                 <Icon className="w-5 h-5" />
-                <span className="text-[9px] font-medium leading-tight text-center">{item.label}</span>
+                <span className="text-[10px] font-medium leading-tight">{item.label}</span>
               </div>
             </Link>
           );
         })}
+        {(() => {
+          const overflowActive = MOBILE_OVERFLOW.some(
+            (i) => location === i.href || (i.href !== "/dashboard" && location.startsWith(i.href)),
+          );
+          return (
+            <button
+              type="button"
+              onClick={() => setMobileMoreOpen(true)}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 w-full py-2",
+                overflowActive ? "text-primary" : "text-muted-foreground",
+              )}
+            >
+              <MoreHorizontal className="w-5 h-5" />
+              <span className="text-[10px] font-medium leading-tight">{moreLabel}</span>
+            </button>
+          );
+        })()}
       </nav>
+
+      {/* Mobile More Sheet */}
+      {mobileMoreOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-[60] flex items-end bg-black/50 backdrop-blur-sm"
+          onClick={() => setMobileMoreOpen(false)}
+        >
+          <div
+            className="w-full bg-card border-t border-border rounded-t-2xl p-4 pb-safe space-y-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 bg-muted rounded-full mx-auto mb-3" />
+            {MOBILE_OVERFLOW.map((item) => {
+              const Icon = item.icon;
+              const isActive = location === item.href || (item.href !== "/dashboard" && location.startsWith(item.href));
+              return (
+                <Link key={item.href} href={item.href} className="block" onClick={() => setMobileMoreOpen(false)}>
+                  <div
+                    className={cn(
+                      "flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors",
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "text-foreground hover:bg-secondary",
+                    )}
+                  >
+                    <Icon className="w-5 h-5 shrink-0" />
+                    {item.label}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-h-screen pb-16 md:pb-0 pt-12 md:pt-0">
