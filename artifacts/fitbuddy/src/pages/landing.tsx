@@ -1,9 +1,6 @@
 import { Activity, Apple, BarChart3, Target, Users, Zap, Shield, ChevronRight, Moon, Sun } from "lucide-react";
 import { useApp } from "@/contexts/app-context";
-
-interface LandingPageProps {
-  onLogin: () => void;
-}
+import { useLocation } from "wouter";
 
 const BLOG_POSTS = {
   en: [
@@ -28,8 +25,9 @@ const BLOG_POSTS = {
   ],
 };
 
-export default function LandingPage({ onLogin }: LandingPageProps) {
+export default function LandingPage() {
   const { theme, toggleTheme, language, setLanguage, t } = useApp();
+  const [, setLocation] = useLocation();
   const l = t.landing;
   const posts = language === "ro" ? BLOG_POSTS.ro : BLOG_POSTS.en;
 
@@ -75,7 +73,7 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
-              onClick={onLogin}
+              onClick={() => setLocation("/sign-in")}
               className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm transition-colors"
             >
               {l.login}
@@ -99,7 +97,7 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <button
-            onClick={onLogin}
+            onClick={() => setLocation("/sign-up")}
             className="px-8 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-lg transition-colors shadow-lg shadow-emerald-500/25"
           >
             {l.cta}
@@ -157,7 +155,7 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
             <article
               key={post.title}
               className="bg-card border border-border rounded-2xl p-5 hover:shadow-md transition-shadow cursor-pointer group"
-              onClick={onLogin}
+              onClick={() => setLocation("/sign-in")}
             >
               <div className="text-3xl mb-3">{post.emoji}</div>
               <div className="text-xs font-semibold text-emerald-500 uppercase tracking-wide mb-2">{post.category}</div>
@@ -175,7 +173,7 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
           <h2 className="text-3xl font-black text-white mb-4">{l.ctaTitle}</h2>
           <p className="text-emerald-100 mb-8">{l.ctaSubtitle}</p>
           <button
-            onClick={onLogin}
+            onClick={() => setLocation("/sign-in")}
             className="px-8 py-4 rounded-xl bg-white text-emerald-600 font-bold text-lg hover:bg-emerald-50 transition-colors shadow-lg"
           >
             {l.ctaButton}

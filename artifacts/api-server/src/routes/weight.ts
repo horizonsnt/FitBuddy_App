@@ -1,3 +1,4 @@
+import { getAuth } from '@clerk/express';
 import { Router, type IRouter } from "express";
 import { eq, and, desc } from "drizzle-orm";
 import { db, weightLogsTable } from "@workspace/db";
@@ -10,20 +11,22 @@ import {
 const router: IRouter = Router();
 
 router.get("/weight", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
   const logs = await db
     .select()
     .from(weightLogsTable)
-    .where(eq(weightLogsTable.userId, req.user.id))
+    .where(eq(weightLogsTable.userId, userId))
     .orderBy(desc(weightLogsTable.date));
   res.json(ListWeightLogsResponse.parse(logs));
 });
 
 router.post("/weight", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -32,12 +35,13 @@ router.post("/weight", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const [log] = await db.insert(weightLogsTable).values({ ...parsed.data, userId: req.user.id }).returning();
+  const [log] = await db.insert(weightLogsTable).values({ ...parsed.data, userId: userId }).returning();
   res.status(201).json(log);
 });
 
 router.delete("/weight/:id", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -47,7 +51,7 @@ router.delete("/weight/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: paramsParsed.error.message });
     return;
   }
-  await db.delete(weightLogsTable).where(and(eq(weightLogsTable.id, paramsParsed.data.id), eq(weightLogsTable.userId, req.user.id)));
+  await db.delete(weightLogsTable).where(and(eq(weightLogsTable.id, paramsParsed.data.id), eq(weightLogsTable.userId, userId)));
   res.sendStatus(204);
 });
 

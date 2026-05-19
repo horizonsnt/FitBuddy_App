@@ -1,3 +1,4 @@
+import { getAuth } from '@clerk/express';
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, goalsTable } from "@workspace/db";
@@ -6,11 +7,11 @@ import { UpdateGoalsBody, GetGoalsResponse, UpdateGoalsResponse } from "@workspa
 const router: IRouter = Router();
 
 router.get("/goals", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  const userId = req.user.id;
   let [goals] = await db.select().from(goalsTable).where(eq(goalsTable.userId, userId)).limit(1);
   if (!goals) {
     const [created] = await db
@@ -30,7 +31,8 @@ router.get("/goals", async (req, res): Promise<void> => {
 });
 
 router.put("/goals", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -39,7 +41,6 @@ router.put("/goals", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const userId = req.user.id;
   const [updated] = await db
     .insert(goalsTable)
     .values({ ...parsed.data, userId })

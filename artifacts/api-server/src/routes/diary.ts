@@ -1,3 +1,4 @@
+import { getAuth } from '@clerk/express';
 import { Router, type IRouter } from "express";
 import { eq, and } from "drizzle-orm";
 import { db, diaryEntriesTable, foodsTable } from "@workspace/db";
@@ -10,7 +11,8 @@ import {
 const router: IRouter = Router();
 
 router.get("/diary", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -20,7 +22,6 @@ router.get("/diary", async (req, res): Promise<void> => {
     return;
   }
   const { date } = parsed.data;
-  const userId = req.user.id;
 
   const entries = await db
     .select({
@@ -97,7 +98,8 @@ router.get("/diary", async (req, res): Promise<void> => {
 });
 
 router.post("/diary/entries", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -118,7 +120,7 @@ router.post("/diary/entries", async (req, res): Promise<void> => {
 
   const [entry] = await db
     .insert(diaryEntriesTable)
-    .values({ ...parsed.data, userId: req.user.id })
+    .values({ ...parsed.data, userId: userId })
     .returning();
 
   const mult = entry.servings;
@@ -136,7 +138,8 @@ router.post("/diary/entries", async (req, res): Promise<void> => {
 });
 
 router.delete("/diary/entries/:id", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -148,7 +151,7 @@ router.delete("/diary/entries/:id", async (req, res): Promise<void> => {
   }
   await db
     .delete(diaryEntriesTable)
-    .where(and(eq(diaryEntriesTable.id, paramsParsed.data.id), eq(diaryEntriesTable.userId, req.user.id)));
+    .where(and(eq(diaryEntriesTable.id, paramsParsed.data.id), eq(diaryEntriesTable.userId, userId)));
   res.sendStatus(204);
 });
 

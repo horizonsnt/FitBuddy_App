@@ -1,3 +1,4 @@
+import { getAuth } from '@clerk/express';
 import { Router, type IRouter } from "express";
 import { eq, and, desc, asc } from "drizzle-orm";
 import { db, diaryEntriesTable, foodsTable, exercisesTable, weightLogsTable, goalsTable } from "@workspace/db";
@@ -16,11 +17,11 @@ function addDays(dateStr: string, days: number): string {
 }
 
 router.get("/dashboard/summary", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  const userId = req.user.id;
   const parsed = GetDashboardSummaryQueryParams.safeParse(req.query);
   const date = (parsed.success && parsed.data.date) ? parsed.data.date : getTodayDate();
 
@@ -138,11 +139,11 @@ router.get("/dashboard/summary", async (req, res): Promise<void> => {
 });
 
 router.get("/dashboard/weekly", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  const userId = req.user.id;
   const parsed = GetWeeklyReportQueryParams.safeParse(req.query);
   const startDate = (parsed.success && parsed.data.startDate) ? parsed.data.startDate : addDays(getTodayDate(), -6);
 

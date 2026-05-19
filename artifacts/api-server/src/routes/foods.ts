@@ -1,3 +1,4 @@
+import { getAuth } from '@clerk/express';
 import { Router, type IRouter } from "express";
 import { like, or, asc } from "drizzle-orm";
 import { db, foodsTable } from "@workspace/db";

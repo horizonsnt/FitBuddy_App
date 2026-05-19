@@ -1,3 +1,4 @@
+import { getAuth } from '@clerk/express';
 import { Router, type IRouter } from "express";
 import { eq, or, and, ilike, ne } from "drizzle-orm";
 import { db, usersTable, friendshipsTable, diaryEntriesTable, foodsTable, goalsTable } from "@workspace/db";
@@ -14,11 +15,15 @@ function getTodayDate(): string {
 }
 
 router.get("/friends/search", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   const q = (req.query as Record<string, string>).q?.trim();
   if (!q || q.length < 2) { res.json([]); return; }
 
-  const myId = req.user.id;
+  const myId = userId;
 
   const existing = await db
     .select({ otherId: friendshipsTable.requesterId, otherId2: friendshipsTable.addresseeId })
@@ -51,8 +56,12 @@ router.get("/friends/search", async (req, res): Promise<void> => {
 });
 
 router.get("/friends/requests", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
-  const myId = req.user.id;
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const myId = userId;
 
   const rows = await db
     .select({
@@ -81,8 +90,12 @@ router.get("/friends/requests", async (req, res): Promise<void> => {
 });
 
 router.patch("/friends/requests/:id", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
-  const myId = req.user.id;
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const myId = userId;
   const id = parseInt(req.params.id as string, 10);
   const { action } = req.body as { action: string };
 
@@ -108,11 +121,15 @@ router.patch("/friends/requests/:id", async (req, res): Promise<void> => {
 });
 
 router.post("/friends", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
-  const myId = req.user.id;
-  const { userId } = req.body as { userId: string };
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const myId = userId;
+  const { userId: targetUserId } = req.body as { userId: string };
 
-  if (!userId || userId === myId) {
+  if (!targetUserId || targetUserId === myId) {
     res.status(400).json({ error: "Invalid userId" });
     return;
   }
@@ -121,8 +138,8 @@ router.post("/friends", async (req, res): Promise<void> => {
     .select()
     .from(friendshipsTable)
     .where(or(
-      and(eq(friendshipsTable.requesterId, myId), eq(friendshipsTable.addresseeId, userId)),
-      and(eq(friendshipsTable.requesterId, userId), eq(friendshipsTable.addresseeId, myId)),
+      and(eq(friendshipsTable.requesterId, myId), eq(friendshipsTable.addresseeId, targetUserId)),
+      and(eq(friendshipsTable.requesterId, targetUserId), eq(friendshipsTable.addresseeId, myId)),
     ));
 
   if (existing.length > 0) {
@@ -132,15 +149,19 @@ router.post("/friends", async (req, res): Promise<void> => {
 
   const [row] = await db
     .insert(friendshipsTable)
-    .values({ requesterId: myId, addresseeId: userId, status: "pending" })
+    .values({ requesterId: myId, addresseeId: targetUserId, status: "pending" })
     .returning();
 
   res.status(201).json({ id: row.id, requesterId: row.requesterId, addresseeId: row.addresseeId, status: row.status, createdAt: row.createdAt.toISOString() });
 });
 
 router.get("/friends", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
-  const myId = req.user.id;
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const myId = userId;
   const today = getTodayDate();
 
   const friendships = await db
@@ -181,8 +202,12 @@ router.get("/friends", async (req, res): Promise<void> => {
 });
 
 router.delete("/friends/:id", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
-  const myId = req.user.id;
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const myId = userId;
   const friendId = req.params.id as string;
 
   await db

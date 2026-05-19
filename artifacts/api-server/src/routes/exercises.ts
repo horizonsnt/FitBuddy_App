@@ -1,3 +1,4 @@
+import { getAuth } from '@clerk/express';
 import { Router, type IRouter } from "express";
 import { eq, and } from "drizzle-orm";
 import { db, exercisesTable } from "@workspace/db";
@@ -11,7 +12,8 @@ import {
 const router: IRouter = Router();
 
 router.get("/exercises", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -21,7 +23,6 @@ router.get("/exercises", async (req, res): Promise<void> => {
     return;
   }
   const { date } = parsed.data;
-  const userId = req.user.id;
   let query = db.select().from(exercisesTable).$dynamic();
   if (date) {
     query = query.where(and(eq(exercisesTable.userId, userId), eq(exercisesTable.date, date)));
@@ -33,7 +34,8 @@ router.get("/exercises", async (req, res): Promise<void> => {
 });
 
 router.post("/exercises", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -42,12 +44,13 @@ router.post("/exercises", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const [exercise] = await db.insert(exercisesTable).values({ ...parsed.data, userId: req.user.id }).returning();
+  const [exercise] = await db.insert(exercisesTable).values({ ...parsed.data, userId: userId }).returning();
   res.status(201).json(exercise);
 });
 
 router.delete("/exercises/:id", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -57,7 +60,7 @@ router.delete("/exercises/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: paramsParsed.error.message });
     return;
   }
-  await db.delete(exercisesTable).where(and(eq(exercisesTable.id, paramsParsed.data.id), eq(exercisesTable.userId, req.user.id)));
+  await db.delete(exercisesTable).where(and(eq(exercisesTable.id, paramsParsed.data.id), eq(exercisesTable.userId, userId)));
   res.sendStatus(204);
 });
 

@@ -1,3 +1,4 @@
+import { getAuth } from '@clerk/express';
 import { Router, type IRouter } from "express";
 import { desc, eq, and } from "drizzle-orm";
 import { db, diaryEntriesTable, foodsTable, exercisesTable, weightLogsTable } from "@workspace/db";
@@ -5,11 +6,11 @@ import { db, diaryEntriesTable, foodsTable, exercisesTable, weightLogsTable } fr
 const router: IRouter = Router();
 
 router.get("/activity", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
+  const { userId } = getAuth(req);
+  if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  const userId = req.user.id;
   const limit = Math.min(parseInt((req.query as Record<string, string>).limit ?? "50", 10) || 50, 100);
 
   const [diaryRows, exerciseRows, weightRows] = await Promise.all([

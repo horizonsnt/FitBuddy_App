@@ -3,16 +3,19 @@ import { Activity, Apple, BarChart3, Target, Home, ClipboardList, Sun, Moon, Use
 import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
 import { useApp } from "@/contexts/app-context";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useUser, useClerk } from "@clerk/react";
 import { Button } from "@/components/ui/button";
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { theme, toggleTheme, language, setLanguage, t } = useApp();
-  const { user, logout } = useAuth();
+  const { user } = useUser();
+  const { signOut } = useClerk();
 
   const NAV_ITEMS = [
-    { href: "/", label: t.nav.dashboard, icon: Home },
+    { href: "/dashboard", label: t.nav.dashboard, icon: Home },
     { href: "/diary", label: t.nav.foodDiary, icon: Apple },
     { href: "/exercise", label: t.nav.exercise, icon: Activity },
     { href: "/progress", label: t.nav.progress, icon: BarChart3 },
@@ -22,8 +25,12 @@ export function Layout({ children }: { children: ReactNode }) {
   ];
 
   const displayName = user
-    ? [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || "User"
+    ? [user.firstName, user.lastName].filter(Boolean).join(" ") || user.primaryEmailAddress?.emailAddress || "User"
     : "";
+
+  const handleSignOut = () => {
+    signOut({ redirectUrl: basePath || "/" });
+  };
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -41,7 +48,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+            const isActive = location === item.href || (item.href !== "/dashboard" && location.startsWith(item.href));
             return (
               <Link key={item.href} href={item.href} className="block">
                 <div
@@ -109,7 +116,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <Button
             variant="ghost"
             className="w-full justify-start gap-3 text-muted-foreground hover:text-foreground px-3"
-            onClick={logout}
+            onClick={handleSignOut}
           >
             <LogOut className="w-4 h-4" />
             <span className="text-sm">{t.common.logout}</span>
@@ -143,7 +150,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={toggleTheme}>
             {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={logout}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={handleSignOut}>
             <LogOut className="w-4 h-4" />
           </Button>
         </div>
@@ -153,7 +160,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border bg-card z-50 flex items-center justify-around p-1 pb-safe">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
-          const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+          const isActive = location === item.href || (item.href !== "/dashboard" && location.startsWith(item.href));
           return (
             <Link key={item.href} href={item.href} className="block">
               <div
