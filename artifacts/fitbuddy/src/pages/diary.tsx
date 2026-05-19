@@ -1,0 +1,132 @@
+import { Layout } from "@/components/layout";
+import { getTodayStr } from "@/lib/date-utils";
+import { useGetDiary, useDeleteDiaryEntry, getGetDiaryQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Plus, Trash2 } from "lucide-react";
+import { Link } from "wouter";
+import { DiaryEntry, DiaryEntryMealType } from "@workspace/api-client-react/src/generated/api.schemas";
+
+export default function Diary() {
+  const today = getTodayStr();
+  const { data: diary, isLoading } = useGetDiary({ date: today });
+  const queryClient = useQueryClient();
+  const deleteEntry = useDeleteDiaryEntry();
+
+  const handleDelete = (id: number) => {
+    deleteEntry.mutate({ id }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetDiaryQueryKey({ date: today }) });
+      }
+    });
+  };
+
+  const mealTypes: DiaryEntryMealType[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="animate-pulse space-y-6">
+          <div className="h-8 bg-muted rounded w-48" />
+          <div className="space-y-4">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-40 bg-muted rounded-xl" />
+            ))}
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout>
+      <div className="space-y-8">
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Food Diary</h1>
+            <p className="text-muted-foreground">Log your meals for today</p>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          {mealTypes.map(meal => {
+            const entries = diary?.entries[meal] || [];
+            const mealCals = entries.reduce((acc, e) => acc + e.calories, 0);
+
+            return (
+              <Card key={meal} className="overflow-hidden">
+                <CardHeader className="bg-muted/50 py-4 flex flex-row items-center justify-between border-b border-border">
+                  <CardTitle className="capitalize text-lg">{meal}</CardTitle>
+                  <span className="font-bold text-primary">{mealCals} kcal</span>
+                </CardHeader>
+                <CardContent className="p-0">
+                  {entries.length === 0 ? (
+                    <div className="p-6 text-center text-muted-foreground">
+                      No foods logged for {meal} yet.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-border">
+                      {entries.map(entry => (
+                        <div key={entry.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
+                          <div>
+                            <p className="font-medium">{entry.food.name}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {entry.servings} x {entry.food.servingSize} {entry.food.servingUnit}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-6">
+                            <div className="text-right">
+                              <p className="font-bold">{entry.calories} kcal</p>
+                              <p className="text-xs text-muted-foreground">
+                                {entry.protein}g P • {entry.carbs}g C • {entry.fat}g F
+                              </p>
+                            </div>
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => handleDelete(entry.id)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="p-4 bg-muted/20 border-t border-border">
+                    <Link href={`/diary/add?meal=${meal}`} className="w-full">
+                      <Button variant="outline" className="w-full text-primary hover:text-primary">
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add Food
+                      </Button>
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+
+          {diary?.totals && (
+            <Card className="bg-primary text-primary-foreground border-primary">
+              <CardContent className="p-6 flex justify-between items-center">
+                <div>
+                  <h3 className="font-bold text-lg mb-1">Total</h3>
+                  <div className="flex gap-4 text-sm opacity-90">
+                    <span>{diary.totals.protein}g Protein</span>
+                    <span>{diary.totals.carbs}g Carbs</span>
+                    <span>{diary.totals.fat}g Fat</span>
+                  </div>
+                </div>
+                <div className="text-3xl font-black">
+                  {diary.totals.calories} kcal
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </Layout>
+  );
+}

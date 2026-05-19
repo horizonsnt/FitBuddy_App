@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "FitBuddy"
+version = "1.0.0"
+id = "artifacts/fitbuddy"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23201
+
+[services.development]
+run = "pnpm --filter @workspace/fitbuddy run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/fitbuddy", "run", "build" ]
+publicDir = "artifacts/fitbuddy/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23201"
+BASE_PATH = "/"

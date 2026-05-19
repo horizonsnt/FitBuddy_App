@@ -1,22 +1,32 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: FitBuddy API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: diary
+    description: Food diary operations
+  - name: foods
+    description: Food database operations
+  - name: exercises
+    description: Exercise log operations
+  - name: weight
+    description: Weight tracking operations
+  - name: goals
+    description: Nutrition goals operations
+  - name: dashboard
+    description: Dashboard summary operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +34,284 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /diary:
+    get:
+      operationId: getDiary
+      tags: [diary]
+      summary: Get food diary for a date
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            description: Date in YYYY-MM-DD format
+      responses:
+        "200":
+          description: Diary for date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiaryDay"
+
+  /diary/entries:
+    post:
+      operationId: addDiaryEntry
+      tags: [diary]
+      summary: Add food entry to diary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiaryEntryInput"
+      responses:
+        "201":
+          description: Entry added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiaryEntry"
+
+  /diary/entries/{id}:
+    delete:
+      operationId: deleteDiaryEntry
+      tags: [diary]
+      summary: Delete a diary entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /foods/search:
+    get:
+      operationId: searchFoods
+      tags: [foods]
+      summary: Search food database
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching foods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Food"
+
+  /foods:
+    get:
+      operationId: listFoods
+      tags: [foods]
+      summary: List all foods
+      responses:
+        "200":
+          description: All foods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Food"
+    post:
+      operationId: createFood
+      tags: [foods]
+      summary: Create a custom food
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FoodInput"
+      responses:
+        "201":
+          description: Food created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Food"
+
+  /exercises:
+    get:
+      operationId: listExercises
+      tags: [exercises]
+      summary: List exercise logs
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Exercise logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExerciseLog"
+    post:
+      operationId: logExercise
+      tags: [exercises]
+      summary: Log an exercise
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExerciseLogInput"
+      responses:
+        "201":
+          description: Exercise logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExerciseLog"
+
+  /exercises/{id}:
+    delete:
+      operationId: deleteExercise
+      tags: [exercises]
+      summary: Delete an exercise log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /weight:
+    get:
+      operationId: listWeightLogs
+      tags: [weight]
+      summary: List weight logs
+      responses:
+        "200":
+          description: Weight logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WeightLog"
+    post:
+      operationId: addWeightLog
+      tags: [weight]
+      summary: Add a weight entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WeightLogInput"
+      responses:
+        "201":
+          description: Weight logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeightLog"
+
+  /weight/{id}:
+    delete:
+      operationId: deleteWeightLog
+      tags: [weight]
+      summary: Delete a weight log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /goals:
+    get:
+      operationId: getGoals
+      tags: [goals]
+      summary: Get nutrition goals
+      responses:
+        "200":
+          description: Current goals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goals"
+    put:
+      operationId: updateGoals
+      tags: [goals]
+      summary: Update nutrition goals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalsInput"
+      responses:
+        "200":
+          description: Goals updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goals"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get today's dashboard summary
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/weekly:
+    get:
+      operationId: getWeeklyReport
+      tags: [dashboard]
+      summary: Get weekly nutrition report
+      parameters:
+        - name: startDate
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Weekly report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyNutritionSummary"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +322,301 @@ components:
       required:
         - status
 
+    Food:
+      type: object
+      required: [id, name, calories, protein, carbs, fat, servingSize, servingUnit]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        brand:
+          type: ["string", "null"]
+        calories:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        fiber:
+          type: ["number", "null"]
+        sugar:
+          type: ["number", "null"]
+        sodium:
+          type: ["number", "null"]
+        servingSize:
+          type: number
+        servingUnit:
+          type: string
+
+    FoodInput:
+      type: object
+      required: [name, calories, protein, carbs, fat, servingSize, servingUnit]
+      properties:
+        name:
+          type: string
+        brand:
+          type: string
+        calories:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        fiber:
+          type: number
+        sugar:
+          type: number
+        sodium:
+          type: number
+        servingSize:
+          type: number
+        servingUnit:
+          type: string
+
+    DiaryEntry:
+      type: object
+      required: [id, date, mealType, food, servings, calories, protein, carbs, fat]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snacks]
+        food:
+          $ref: "#/components/schemas/Food"
+        servings:
+          type: number
+        calories:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+
+    DiaryEntryInput:
+      type: object
+      required: [date, mealType, foodId, servings]
+      properties:
+        date:
+          type: string
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snacks]
+        foodId:
+          type: integer
+        servings:
+          type: number
+
+    DiaryDay:
+      type: object
+      required: [date, entries, totals]
+      properties:
+        date:
+          type: string
+        entries:
+          type: object
+          properties:
+            breakfast:
+              type: array
+              items:
+                $ref: "#/components/schemas/DiaryEntry"
+            lunch:
+              type: array
+              items:
+                $ref: "#/components/schemas/DiaryEntry"
+            dinner:
+              type: array
+              items:
+                $ref: "#/components/schemas/DiaryEntry"
+            snacks:
+              type: array
+              items:
+                $ref: "#/components/schemas/DiaryEntry"
+        totals:
+          $ref: "#/components/schemas/NutritionTotals"
+
+    NutritionTotals:
+      type: object
+      required: [calories, protein, carbs, fat]
+      properties:
+        calories:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        fiber:
+          type: number
+        sugar:
+          type: number
+        sodium:
+          type: number
+
+    ExerciseLog:
+      type: object
+      required: [id, date, name, category, durationMinutes, caloriesBurned]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [cardio, strength, flexibility, sports, other]
+        durationMinutes:
+          type: integer
+        caloriesBurned:
+          type: integer
+        notes:
+          type: ["string", "null"]
+
+    ExerciseLogInput:
+      type: object
+      required: [date, name, category, durationMinutes, caloriesBurned]
+      properties:
+        date:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [cardio, strength, flexibility, sports, other]
+        durationMinutes:
+          type: integer
+        caloriesBurned:
+          type: integer
+        notes:
+          type: string
+
+    WeightLog:
+      type: object
+      required: [id, date, weightLbs]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        weightLbs:
+          type: number
+        notes:
+          type: ["string", "null"]
+
+    WeightLogInput:
+      type: object
+      required: [date, weightLbs]
+      properties:
+        date:
+          type: string
+        weightLbs:
+          type: number
+        notes:
+          type: string
+
+    Goals:
+      type: object
+      required: [id, calories, protein, carbs, fat]
+      properties:
+        id:
+          type: integer
+        calories:
+          type: integer
+        protein:
+          type: integer
+        carbs:
+          type: integer
+        fat:
+          type: integer
+        fiber:
+          type: ["integer", "null"]
+        sodium:
+          type: ["integer", "null"]
+        weightGoalLbs:
+          type: ["number", "null"]
+        activityLevel:
+          type: string
+          enum: [sedentary, light, moderate, active, very_active]
+
+    GoalsInput:
+      type: object
+      required: [calories, protein, carbs, fat]
+      properties:
+        calories:
+          type: integer
+        protein:
+          type: integer
+        carbs:
+          type: integer
+        fat:
+          type: integer
+        fiber:
+          type: integer
+        sodium:
+          type: integer
+        weightGoalLbs:
+          type: number
+        activityLevel:
+          type: string
+          enum: [sedentary, light, moderate, active, very_active]
+
+    DashboardSummary:
+      type: object
+      required: [date, caloriesConsumed, caloriesBurned, caloriesGoal, caloriesRemaining, protein, carbs, fat, proteinGoal, carbsGoal, fatGoal, waterGlasses, exerciseCount]
+      properties:
+        date:
+          type: string
+        caloriesConsumed:
+          type: number
+        caloriesBurned:
+          type: number
+        caloriesGoal:
+          type: number
+        caloriesRemaining:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        proteinGoal:
+          type: number
+        carbsGoal:
+          type: number
+        fatGoal:
+          type: number
+        waterGlasses:
+          type: integer
+        exerciseCount:
+          type: integer
+        currentWeight:
+          type: ["number", "null"]
+
+    DailyNutritionSummary:
+      type: object
+      required: [date, calories, protein, carbs, fat, caloriesGoal]
+      properties:
+        date:
+          type: string
+        calories:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        caloriesGoal:
+          type: number
