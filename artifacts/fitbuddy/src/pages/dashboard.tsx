@@ -5,10 +5,11 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Activity, Droplets, Flame, Utensils, Trophy, Zap } from "lucide-react";
 import { useApp } from "@/contexts/app-context";
+import { Button } from "@/components/ui/button";
 
 export default function Dashboard() {
   const today = getTodayStr();
-  const { data: summary, isLoading } = useGetDashboardSummary({ date: today });
+  const { data: summary, isLoading, isError, refetch } = useGetDashboardSummary({ date: today });
   const { t } = useApp();
 
   if (isLoading) {
@@ -25,7 +26,28 @@ export default function Dashboard() {
     );
   }
 
-  if (!summary) return null;
+  if (!summary) {
+    return (
+      <Layout>
+        <div className="space-y-4">
+          <h1 className="text-3xl font-bold tracking-tight">{t.dashboard.title}</h1>
+          <p className="text-muted-foreground">{formatDateStr(today)}</p>
+          <Card>
+            <CardContent className="pt-6 flex flex-col items-center gap-3 text-center">
+              <p className="text-muted-foreground">
+                {isError
+                  ? "Couldn't load your dashboard. Please try again."
+                  : "No data yet for today."}
+              </p>
+              <Button variant="outline" onClick={() => refetch()}>
+                Retry
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </Layout>
+    );
+  }
 
   const macroData = [
     { name: t.dashboard.carbs, value: summary.carbs, color: "var(--chart-1)" },
