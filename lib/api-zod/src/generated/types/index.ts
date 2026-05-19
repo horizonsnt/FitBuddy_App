@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './activityItem';
+export * from './activityItemType';
 export * from './dailyNutritionSummary';
 export * from './dashboardSummary';
 export * from './diaryDay';
@@ -20,6 +22,7 @@ export * from './exerciseLogInput';
 export * from './exerciseLogInputCategory';
 export * from './food';
 export * from './foodInput';
+export * from './getActivityLogParams';
 export * from './getDashboardSummaryParams';
 export * from './getDiaryParams';
 export * from './getWeeklyReportParams';

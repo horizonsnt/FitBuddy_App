@@ -6,13 +6,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
 import { Link } from "wouter";
-import { DiaryEntry, DiaryEntryMealType } from "@workspace/api-client-react/src/generated/api.schemas";
+import { DiaryEntryMealType } from "@workspace/api-client-react/src/generated/api.schemas";
+import { useApp } from "@/contexts/app-context";
 
 export default function Diary() {
   const today = getTodayStr();
   const { data: diary, isLoading } = useGetDiary({ date: today });
   const queryClient = useQueryClient();
   const deleteEntry = useDeleteDiaryEntry();
+  const { t } = useApp();
 
   const handleDelete = (id: number) => {
     deleteEntry.mutate({ id }, {
@@ -23,6 +25,16 @@ export default function Diary() {
   };
 
   const mealTypes: DiaryEntryMealType[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
+
+  const mealLabel = (meal: DiaryEntryMealType) => {
+    const map: Record<DiaryEntryMealType, string> = {
+      breakfast: t.diary.breakfast,
+      lunch: t.diary.lunch,
+      dinner: t.diary.dinner,
+      snacks: t.diary.snacks,
+    };
+    return map[meal];
+  };
 
   if (isLoading) {
     return (
@@ -44,8 +56,8 @@ export default function Diary() {
       <div className="space-y-8">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Food Diary</h1>
-            <p className="text-muted-foreground">Log your meals for today</p>
+            <h1 className="text-3xl font-bold tracking-tight">{t.diary.title}</h1>
+            <p className="text-muted-foreground">{t.diary.subtitle}</p>
           </div>
         </div>
 
@@ -57,13 +69,13 @@ export default function Diary() {
             return (
               <Card key={meal} className="overflow-hidden">
                 <CardHeader className="bg-muted/50 py-4 flex flex-row items-center justify-between border-b border-border">
-                  <CardTitle className="capitalize text-lg">{meal}</CardTitle>
+                  <CardTitle className="text-lg">{mealLabel(meal)}</CardTitle>
                   <span className="font-bold text-primary">{mealCals} kcal</span>
                 </CardHeader>
                 <CardContent className="p-0">
                   {entries.length === 0 ? (
                     <div className="p-6 text-center text-muted-foreground">
-                      No foods logged for {meal} yet.
+                      {t.diary.noFoods} {mealLabel(meal).toLowerCase()} {t.diary.yet}
                     </div>
                   ) : (
                     <div className="divide-y divide-border">
@@ -82,8 +94,8 @@ export default function Diary() {
                                 {entry.protein}g P • {entry.carbs}g C • {entry.fat}g F
                               </p>
                             </div>
-                            <Button 
-                              variant="ghost" 
+                            <Button
+                              variant="ghost"
                               size="icon"
                               className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                               onClick={() => handleDelete(entry.id)}
@@ -99,7 +111,7 @@ export default function Diary() {
                     <Link href={`/diary/add?meal=${meal}`} className="w-full">
                       <Button variant="outline" className="w-full text-primary hover:text-primary">
                         <Plus className="w-4 h-4 mr-2" />
-                        Add Food
+                        {t.diary.addFood}
                       </Button>
                     </Link>
                   </div>
@@ -112,11 +124,11 @@ export default function Diary() {
             <Card className="bg-primary text-primary-foreground border-primary">
               <CardContent className="p-6 flex justify-between items-center">
                 <div>
-                  <h3 className="font-bold text-lg mb-1">Total</h3>
+                  <h3 className="font-bold text-lg mb-1">{t.diary.total}</h3>
                   <div className="flex gap-4 text-sm opacity-90">
-                    <span>{diary.totals.protein}g Protein</span>
-                    <span>{diary.totals.carbs}g Carbs</span>
-                    <span>{diary.totals.fat}g Fat</span>
+                    <span>{diary.totals.protein}g {t.dashboard.protein}</span>
+                    <span>{diary.totals.carbs}g {t.dashboard.carbs}</span>
+                    <span>{diary.totals.fat}g {t.dashboard.fat}</span>
                   </div>
                 </div>
                 <div className="text-3xl font-black">

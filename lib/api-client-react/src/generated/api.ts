@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ActivityItem,
   DailyNutritionSummary,
   DashboardSummary,
   DiaryDay,
@@ -29,6 +30,7 @@ import type {
   ExerciseLogInput,
   Food,
   FoodInput,
+  GetActivityLogParams,
   GetDashboardSummaryParams,
   GetDiaryParams,
   GetWeeklyReportParams,
@@ -1334,6 +1336,90 @@ export function useGetWeeklyReport<TData = Awaited<ReturnType<typeof getWeeklyRe
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetWeeklyReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetActivityLogUrl = (params?: GetActivityLogParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/activity?${stringifiedParams}` : `/api/activity`
+}
+
+/**
+ * @summary Get recent activity log
+ */
+export const getActivityLog = async (params?: GetActivityLogParams, options?: RequestInit): Promise<ActivityItem[]> => {
+
+  return customFetch<ActivityItem[]>(getGetActivityLogUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetActivityLogQueryKey = (params?: GetActivityLogParams,) => {
+    return [
+    `/api/activity`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetActivityLogQueryOptions = <TData = Awaited<ReturnType<typeof getActivityLog>>, TError = ErrorType<unknown>>(params?: GetActivityLogParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getActivityLog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetActivityLogQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getActivityLog>>> = ({ signal }) => getActivityLog(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getActivityLog>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetActivityLogQueryResult = NonNullable<Awaited<ReturnType<typeof getActivityLog>>>
+export type GetActivityLogQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get recent activity log
+ */
+
+export function useGetActivityLog<TData = Awaited<ReturnType<typeof getActivityLog>>, TError = ErrorType<unknown>>(
+ params?: GetActivityLogParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getActivityLog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetActivityLogQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

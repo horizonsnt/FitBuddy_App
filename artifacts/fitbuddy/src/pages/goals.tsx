@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useApp } from "@/contexts/app-context";
 
 export default function Goals() {
   const { data: goals, isLoading } = useGetGoals();
   const updateGoals = useUpdateGoals();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useApp();
 
   const [formData, setFormData] = useState({
     calories: "",
@@ -48,7 +50,7 @@ export default function Goals() {
       }
     }, {
       onSuccess: () => {
-        toast({ title: "Goals updated successfully!" });
+        toast({ title: t.goals.goalsSaved });
         queryClient.invalidateQueries({ queryKey: getGetGoalsQueryKey() });
       }
     });
@@ -60,44 +62,44 @@ export default function Goals() {
     <Layout>
       <div className="max-w-2xl mx-auto space-y-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Nutrition Goals</h1>
-          <p className="text-muted-foreground">Set your daily targets</p>
+          <h1 className="text-3xl font-bold tracking-tight">{t.goals.title}</h1>
+          <p className="text-muted-foreground">{t.goals.subtitle}</p>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Daily Targets</CardTitle>
-            <CardDescription>Adjust your macro and calorie goals</CardDescription>
+            <CardTitle>{t.goals.dailyTargets}</CardTitle>
+            <CardDescription>{t.goals.dailyTargetsDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Daily Calories</label>
+                <label className="text-sm font-medium">{t.goals.dailyCalories}</label>
                 <Input required type="number" value={formData.calories} onChange={e => setFormData({...formData, calories: e.target.value})} />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-chart-2">Protein (g)</label>
+                  <label className="text-sm font-medium text-chart-2">{t.goals.proteinG}</label>
                   <Input required type="number" value={formData.protein} onChange={e => setFormData({...formData, protein: e.target.value})} />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-chart-1">Carbs (g)</label>
+                  <label className="text-sm font-medium text-chart-1">{t.goals.carbsG}</label>
                   <Input required type="number" value={formData.carbs} onChange={e => setFormData({...formData, carbs: e.target.value})} />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-chart-3">Fat (g)</label>
+                  <label className="text-sm font-medium text-chart-3">{t.goals.fatG}</label>
                   <Input required type="number" value={formData.fat} onChange={e => setFormData({...formData, fat: e.target.value})} />
                 </div>
               </div>
 
               <div className="space-y-2 pt-4 border-t border-border">
-                <label className="text-sm font-medium">Goal Weight (lbs)</label>
+                <label className="text-sm font-medium">{t.goals.goalWeight}</label>
                 <Input type="number" value={formData.weightGoalLbs} onChange={e => setFormData({...formData, weightGoalLbs: e.target.value})} />
               </div>
 
               <Button type="submit" className="w-full" disabled={updateGoals.isPending}>
-                Save Goals
+                {t.goals.saveGoals}
               </Button>
             </form>
           </CardContent>

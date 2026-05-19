@@ -8,18 +8,19 @@ import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
+import { useApp } from "@/contexts/app-context";
 
 export default function Progress() {
   const today = getTodayStr();
-  
-  // Get a date 6 days ago for a full week (including today)
+  const { t } = useApp();
+
   const d = new Date();
   d.setDate(d.getDate() - 6);
   const startDate = d.toISOString().split('T')[0];
 
   const { data: weekly } = useGetWeeklyReport({ startDate });
   const { data: weightLogs } = useListWeightLogs();
-  
+
   const addWeight = useAddWeightLog();
   const deleteWeight = useDeleteWeightLog();
   const queryClient = useQueryClient();
@@ -59,14 +60,14 @@ export default function Progress() {
     <Layout>
       <div className="space-y-8 max-w-5xl mx-auto">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Progress</h1>
-          <p className="text-muted-foreground">Your performance over time</p>
+          <h1 className="text-3xl font-bold tracking-tight">{t.progress.title}</h1>
+          <p className="text-muted-foreground">{t.progress.subtitle}</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Calorie Adherence (Last 7 Days)</CardTitle>
+              <CardTitle>{t.progress.calorieAdherence}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-72 w-full">
@@ -81,7 +82,7 @@ export default function Progress() {
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="flex items-center justify-center h-full text-muted-foreground">No weekly data available</div>
+                  <div className="flex items-center justify-center h-full text-muted-foreground">{t.progress.noWeeklyData}</div>
                 )}
               </div>
             </CardContent>
@@ -89,7 +90,7 @@ export default function Progress() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Weight Trend</CardTitle>
+              <CardTitle>{t.progress.weightTrend}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-72 w-full">
@@ -104,7 +105,7 @@ export default function Progress() {
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="flex items-center justify-center h-full text-muted-foreground">Log weight to see trends</div>
+                  <div className="flex items-center justify-center h-full text-muted-foreground">{t.progress.noWeightData}</div>
                 )}
               </div>
             </CardContent>
@@ -112,37 +113,37 @@ export default function Progress() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Log Weight</CardTitle>
+              <CardTitle>{t.progress.logWeight}</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleAddWeight} className="flex gap-4 mb-6">
-                <Input 
-                  type="date" 
-                  value={weightDate} 
-                  onChange={e => setWeightDate(e.target.value)} 
+                <Input
+                  type="date"
+                  value={weightDate}
+                  onChange={e => setWeightDate(e.target.value)}
                   required
                 />
-                <Input 
-                  type="number" 
-                  step="0.1" 
-                  placeholder="Lbs" 
-                  value={weightInput} 
-                  onChange={e => setWeightInput(e.target.value)} 
+                <Input
+                  type="number"
+                  step="0.1"
+                  placeholder={t.progress.lbs}
+                  value={weightInput}
+                  onChange={e => setWeightInput(e.target.value)}
                   required
                 />
-                <Button type="submit" disabled={addWeight.isPending}>Add</Button>
+                <Button type="submit" disabled={addWeight.isPending}>{t.progress.add}</Button>
               </form>
 
               <div className="space-y-4">
-                <h4 className="font-medium text-sm text-muted-foreground">Recent Logs</h4>
+                <h4 className="font-medium text-sm text-muted-foreground">{t.progress.recentLogs}</h4>
                 {sortedLogs.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No weight logs yet.</p>
+                  <p className="text-sm text-muted-foreground">{t.progress.noWeightLogs}</p>
                 ) : (
                   <div className="space-y-2 max-h-48 overflow-y-auto">
                     {sortedLogs.map(log => (
                       <div key={log.id} className="flex items-center justify-between p-3 rounded-lg border border-border">
                         <div>
-                          <p className="font-medium">{log.weightLbs} lbs</p>
+                          <p className="font-medium">{log.weightLbs} {t.progress.lbs}</p>
                           <p className="text-xs text-muted-foreground">{formatDateStr(log.date)}</p>
                         </div>
                         <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10" onClick={() => handleDeleteWeight(log.id)}>

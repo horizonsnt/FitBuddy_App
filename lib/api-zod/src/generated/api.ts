@@ -372,3 +372,21 @@ export const GetWeeklyReportResponseItem = zod.object({
 export const GetWeeklyReportResponse = zod.array(GetWeeklyReportResponseItem)
 
 
+/**
+ * @summary Get recent activity log
+ */
+export const GetActivityLogQueryParams = zod.object({
+  "limit": zod.coerce.number().optional()
+})
+
+export const GetActivityLogResponseItem = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['diary', 'exercise', 'weight']),
+  "title": zod.string(),
+  "subtitle": zod.string(),
+  "date": zod.string(),
+  "createdAt": zod.string()
+})
+export const GetActivityLogResponse = zod.array(GetActivityLogResponseItem)
+
+

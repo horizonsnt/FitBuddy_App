@@ -9,6 +9,7 @@ import { Trash2, Dumbbell } from "lucide-react";
 import { useState } from "react";
 import { ExerciseLogInputCategory } from "@workspace/api-client-react/src/generated/api.schemas";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useApp } from "@/contexts/app-context";
 
 export default function Exercise() {
   const today = getTodayStr();
@@ -16,6 +17,7 @@ export default function Exercise() {
   const queryClient = useQueryClient();
   const logExercise = useLogExercise();
   const deleteExercise = useDeleteExercise();
+  const { t } = useApp();
 
   const [name, setName] = useState("");
   const [category, setCategory] = useState<ExerciseLogInputCategory>("cardio");
@@ -56,50 +58,50 @@ export default function Exercise() {
     <Layout>
       <div className="space-y-8 max-w-4xl mx-auto">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Exercise</h1>
-          <p className="text-muted-foreground">Log your workouts and physical activity</p>
+          <h1 className="text-3xl font-bold tracking-tight">{t.exercise.title}</h1>
+          <p className="text-muted-foreground">{t.exercise.subtitle}</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="md:col-span-1 space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Log Workout</CardTitle>
+                <CardTitle>{t.exercise.logWorkout}</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Activity Name</label>
-                    <Input required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Running" />
+                    <label className="text-sm font-medium">{t.exercise.activityName}</label>
+                    <Input required value={name} onChange={e => setName(e.target.value)} placeholder={t.exercise.activityNamePlaceholder} />
                   </div>
-                  
+
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Category</label>
+                    <label className="text-sm font-medium">{t.exercise.category}</label>
                     <Select value={category} onValueChange={(v: ExerciseLogInputCategory) => setCategory(v)}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="cardio">Cardio</SelectItem>
-                        <SelectItem value="strength">Strength</SelectItem>
-                        <SelectItem value="flexibility">Flexibility</SelectItem>
-                        <SelectItem value="sports">Sports</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
+                        <SelectItem value="cardio">{t.exercise.categories.cardio}</SelectItem>
+                        <SelectItem value="strength">{t.exercise.categories.strength}</SelectItem>
+                        <SelectItem value="flexibility">{t.exercise.categories.flexibility}</SelectItem>
+                        <SelectItem value="sports">{t.exercise.categories.sports}</SelectItem>
+                        <SelectItem value="other">{t.exercise.categories.other}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className="text-sm font-medium">Minutes</label>
+                      <label className="text-sm font-medium">{t.exercise.minutes}</label>
                       <Input required type="number" min="1" value={duration} onChange={e => setDuration(e.target.value)} />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-medium">Calories</label>
+                      <label className="text-sm font-medium">{t.exercise.calories}</label>
                       <Input required type="number" min="1" value={calories} onChange={e => setCalories(e.target.value)} />
                     </div>
                   </div>
 
                   <Button type="submit" className="w-full" disabled={logExercise.isPending}>
-                    Save Workout
+                    {t.exercise.saveWorkout}
                   </Button>
                 </form>
               </CardContent>
@@ -110,7 +112,7 @@ export default function Exercise() {
             {exercises?.length === 0 ? (
               <div className="text-center p-12 border border-dashed rounded-xl text-muted-foreground flex flex-col items-center">
                 <Dumbbell className="w-12 h-12 mb-4 opacity-50" />
-                <p>No exercises logged today.</p>
+                <p>{t.exercise.noExercises}</p>
               </div>
             ) : (
               exercises?.map(ex => (

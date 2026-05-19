@@ -312,6 +312,27 @@ paths:
                 items:
                   $ref: "#/components/schemas/DailyNutritionSummary"
 
+  /activity:
+    get:
+      operationId: getActivityLog
+      tags: [dashboard]
+      summary: Get recent activity log
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activity log items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
 components:
   schemas:
     HealthStatus:
@@ -620,3 +641,21 @@ components:
           type: number
         caloriesGoal:
           type: number
+
+    ActivityItem:
+      type: object
+      required: [id, type, title, subtitle, date, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [diary, exercise, weight]
+        title:
+          type: string
+        subtitle:
+          type: string
+        date:
+          type: string
+        createdAt:
+          type: string

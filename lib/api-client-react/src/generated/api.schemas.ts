@@ -235,6 +235,24 @@ export interface DailyNutritionSummary {
   caloriesGoal: number;
 }
 
+export type ActivityItemType = typeof ActivityItemType[keyof typeof ActivityItemType];
+
+
+export const ActivityItemType = {
+  diary: 'diary',
+  exercise: 'exercise',
+  weight: 'weight',
+} as const;
+
+export interface ActivityItem {
+  id: string;
+  type: ActivityItemType;
+  title: string;
+  subtitle: string;
+  date: string;
+  createdAt: string;
+}
+
 export type GetDiaryParams = {
 /**
  * Date in YYYY-MM-DD format
@@ -256,5 +274,9 @@ date?: string;
 
 export type GetWeeklyReportParams = {
 startDate?: string;
+};
+
+export type GetActivityLogParams = {
+limit?: number;
 };
 
