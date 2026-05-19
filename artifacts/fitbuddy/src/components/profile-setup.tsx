@@ -8,8 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApp } from "@/contexts/app-context";
 import { useCurrentUser } from "@/hooks/use-current-user";
-
-const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+import { API_BASE, authedFetch } from "@/lib/authed-fetch";
 
 export function ProfileSetup() {
   const { isLoaded: clerkLoaded, isSignedIn } = useUser();
@@ -45,15 +44,15 @@ export function ProfileSetup() {
     }
     setSaving(true);
     try {
-      const token = await getToken().catch(() => null);
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE}/api/auth/profile`, {
-        method: "POST",
-        credentials: "include",
-        headers,
-        body: JSON.stringify({ birthDate, sex, heightCm: height, activityLevel, goalType }),
-      });
+      const res = await authedFetch(
+        `${API_BASE}/api/auth/profile`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ birthDate, sex, heightCm: height, activityLevel, goalType }),
+        },
+        getToken,
+      );
       if (res.ok) {
         await queryClient.invalidateQueries({ queryKey: ["current-user"] });
         return;

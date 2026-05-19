@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
-import { useUser } from "@clerk/react";
+import { useUser, useAuth } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/contexts/app-context";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { API_BASE, authedFetch } from "@/lib/authed-fetch";
 
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,30}$/;
-const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export function UsernamePrompt() {
   const { isLoaded: clerkLoaded, isSignedIn } = useUser();
+  const { getToken } = useAuth();
   const { data: currentUser, isLoading } = useCurrentUser();
   const queryClient = useQueryClient();
   const { t } = useApp();
@@ -36,12 +37,15 @@ export function UsernamePrompt() {
     }
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/username`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: candidate }),
-      });
+      const res = await authedFetch(
+        `${API_BASE}/api/auth/username`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: candidate }),
+        },
+        getToken,
+      );
       if (res.ok) {
         await queryClient.invalidateQueries({ queryKey: ["current-user"] });
         return;
