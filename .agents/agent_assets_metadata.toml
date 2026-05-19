@@ -1,0 +1,14 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "q-2RqDT5VGcwAhBmKdQfc"
+uri = "file://exports/FitBuddy-Documentatie.docx"
+type = "word_document"
+title = "Documentația FitBuddy (Word)"
+
+[[outputs]]
+id = "NmEhGzYL9kajGJd2oSjoK"
+uri = "file://DOCUMENTATION.md"
+type = "text"
+title = "Documentația FitBuddy (Markdown)"
