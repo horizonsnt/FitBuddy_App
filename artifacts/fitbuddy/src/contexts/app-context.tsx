@@ -43,7 +43,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("fitbuddy-language", lang);
   };
 
-  const t = translations[language];
+  const t = translations[language] as TranslationKey;
 
   return (
     <AppContext.Provider value={{ theme, toggleTheme, language, setLanguage, t }}>

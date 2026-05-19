@@ -7,6 +7,8 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: friends
+    description: Friends and social features
   - name: health
     description: Health operations
   - name: Auth
@@ -373,6 +375,132 @@ paths:
       responses:
         '302':
           description: Redirect to the OIDC provider logout URL.
+
+  /friends:
+    get:
+      tags: [friends]
+      operationId: listFriends
+      summary: List accepted friends with today summary
+      responses:
+        '200':
+          description: Friends list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FriendWithSummary'
+    post:
+      tags: [friends]
+      operationId: sendFriendRequest
+      summary: Send a friend request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendFriendRequestInput'
+      responses:
+        '201':
+          description: Request sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FriendRequest'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Already friends or request exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /friends/search:
+    get:
+      tags: [friends]
+      operationId: searchUsers
+      summary: Search users to add as friends
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSearchResult'
+
+  /friends/requests:
+    get:
+      tags: [friends]
+      operationId: listFriendRequests
+      summary: List pending incoming friend requests
+      responses:
+        '200':
+          description: Pending requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FriendRequest'
+
+  /friends/requests/{id}:
+    patch:
+      tags: [friends]
+      operationId: respondToFriendRequest
+      summary: Accept or reject a friend request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondFriendRequestInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FriendRequest'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /friends/{id}:
+    delete:
+      tags: [friends]
+      operationId: removeFriend
+      summary: Remove a friend
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Removed
 
   /activity:
     get:
@@ -741,6 +869,76 @@ components:
           type: number
         caloriesGoal:
           type: number
+
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    UserSearchResult:
+      type: object
+      required: [id, displayName]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        profileImageUrl:
+          type: [string, 'null']
+
+    FriendRequest:
+      type: object
+      required: [id, requesterId, addresseeId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        requesterId:
+          type: string
+        addresseeId:
+          type: string
+        status:
+          type: string
+          enum: [pending, accepted, rejected]
+        createdAt:
+          type: string
+        requester:
+          $ref: '#/components/schemas/UserSearchResult'
+        addressee:
+          $ref: '#/components/schemas/UserSearchResult'
+
+    FriendWithSummary:
+      type: object
+      required: [id, displayName, friendshipId]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        profileImageUrl:
+          type: [string, 'null']
+        friendshipId:
+          type: integer
+        todayCalories:
+          type: [number, 'null']
+        todayCaloriesGoal:
+          type: [number, 'null']
+
+    SendFriendRequestInput:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+
+    RespondFriendRequestInput:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [accept, reject]
 
     ActivityItem:
       type: object

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Trash2, Dumbbell } from "lucide-react";
 import { useState } from "react";
-import { ExerciseLogInputCategory } from "@workspace/api-client-react/src/generated/api.schemas";
+import { ExerciseLogInputCategory } from "@workspace/api-client-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApp } from "@/contexts/app-context";
 

@@ -8,6 +8,7 @@ import weightRouter from "./weight";
 import goalsRouter from "./goals";
 import dashboardRouter from "./dashboard";
 import activityRouter from "./activity";
+import friendsRouter from "./friends";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(weightRouter);
 router.use(goalsRouter);
 router.use(dashboardRouter);
 router.use(activityRouter);
+router.use(friendsRouter);
 
 export default router;

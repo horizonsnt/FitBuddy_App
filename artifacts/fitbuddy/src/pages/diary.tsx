@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
 import { Link } from "wouter";
-import { DiaryEntryMealType } from "@workspace/api-client-react/src/generated/api.schemas";
+import { DiaryEntryMealType, type DiaryDayEntries, type DiaryEntry } from "@workspace/api-client-react";
 import { useApp } from "@/contexts/app-context";
 
 export default function Diary() {
@@ -63,8 +63,8 @@ export default function Diary() {
 
         <div className="space-y-6">
           {mealTypes.map(meal => {
-            const entries = diary?.entries[meal] || [];
-            const mealCals = entries.reduce((acc, e) => acc + e.calories, 0);
+            const entries: DiaryEntry[] = diary?.entries[meal as keyof DiaryDayEntries] || [];
+            const mealCals = entries.reduce((acc: number, e: DiaryEntry) => acc + e.calories, 0);
 
             return (
               <Card key={meal} className="overflow-hidden">

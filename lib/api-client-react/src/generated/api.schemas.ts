@@ -251,6 +251,64 @@ export interface DailyNutritionSummary {
   caloriesGoal: number;
 }
 
+export interface ApiError {
+  error: string;
+}
+
+export interface UserSearchResult {
+  id: string;
+  displayName: string;
+  /** @nullable */
+  profileImageUrl?: string | null;
+}
+
+export type FriendRequestStatus = typeof FriendRequestStatus[keyof typeof FriendRequestStatus];
+
+
+export const FriendRequestStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  rejected: 'rejected',
+} as const;
+
+export interface FriendRequest {
+  id: number;
+  requesterId: string;
+  addresseeId: string;
+  status: FriendRequestStatus;
+  createdAt: string;
+  requester?: UserSearchResult;
+  addressee?: UserSearchResult;
+}
+
+export interface FriendWithSummary {
+  id: string;
+  displayName: string;
+  /** @nullable */
+  profileImageUrl?: string | null;
+  friendshipId: number;
+  /** @nullable */
+  todayCalories?: number | null;
+  /** @nullable */
+  todayCaloriesGoal?: number | null;
+}
+
+export interface SendFriendRequestInput {
+  userId: string;
+}
+
+export type RespondFriendRequestInputAction = typeof RespondFriendRequestInputAction[keyof typeof RespondFriendRequestInputAction];
+
+
+export const RespondFriendRequestInputAction = {
+  accept: 'accept',
+  reject: 'reject',
+} as const;
+
+export interface RespondFriendRequestInput {
+  action: RespondFriendRequestInputAction;
+}
+
 export type ActivityItemType = typeof ActivityItemType[keyof typeof ActivityItemType];
 
 
@@ -304,6 +362,10 @@ returnTo?: string;
 export type HandleBrowserLoginCallbackParams = {
 code?: string;
 state?: string;
+};
+
+export type SearchUsersParams = {
+q: string;
 };
 
 export type GetActivityLogParams = {

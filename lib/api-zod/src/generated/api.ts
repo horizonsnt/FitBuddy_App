@@ -416,6 +416,104 @@ export const LogoutBrowserSessionHeader = zod.object({
 
 
 /**
+ * @summary List accepted friends with today summary
+ */
+export const ListFriendsResponseItem = zod.object({
+  "id": zod.string(),
+  "displayName": zod.string(),
+  "profileImageUrl": zod.string().nullish(),
+  "friendshipId": zod.number(),
+  "todayCalories": zod.number().nullish(),
+  "todayCaloriesGoal": zod.number().nullish()
+})
+export const ListFriendsResponse = zod.array(ListFriendsResponseItem)
+
+
+/**
+ * @summary Send a friend request
+ */
+export const SendFriendRequestBody = zod.object({
+  "userId": zod.string()
+})
+
+
+/**
+ * @summary Search users to add as friends
+ */
+export const SearchUsersQueryParams = zod.object({
+  "q": zod.coerce.string()
+})
+
+export const SearchUsersResponseItem = zod.object({
+  "id": zod.string(),
+  "displayName": zod.string(),
+  "profileImageUrl": zod.string().nullish()
+})
+export const SearchUsersResponse = zod.array(SearchUsersResponseItem)
+
+
+/**
+ * @summary List pending incoming friend requests
+ */
+export const ListFriendRequestsResponseItem = zod.object({
+  "id": zod.number(),
+  "requesterId": zod.string(),
+  "addresseeId": zod.string(),
+  "status": zod.enum(['pending', 'accepted', 'rejected']),
+  "createdAt": zod.string(),
+  "requester": zod.object({
+  "id": zod.string(),
+  "displayName": zod.string(),
+  "profileImageUrl": zod.string().nullish()
+}).optional(),
+  "addressee": zod.object({
+  "id": zod.string(),
+  "displayName": zod.string(),
+  "profileImageUrl": zod.string().nullish()
+}).optional()
+})
+export const ListFriendRequestsResponse = zod.array(ListFriendRequestsResponseItem)
+
+
+/**
+ * @summary Accept or reject a friend request
+ */
+export const RespondToFriendRequestParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RespondToFriendRequestBody = zod.object({
+  "action": zod.enum(['accept', 'reject'])
+})
+
+export const RespondToFriendRequestResponse = zod.object({
+  "id": zod.number(),
+  "requesterId": zod.string(),
+  "addresseeId": zod.string(),
+  "status": zod.enum(['pending', 'accepted', 'rejected']),
+  "createdAt": zod.string(),
+  "requester": zod.object({
+  "id": zod.string(),
+  "displayName": zod.string(),
+  "profileImageUrl": zod.string().nullish()
+}).optional(),
+  "addressee": zod.object({
+  "id": zod.string(),
+  "displayName": zod.string(),
+  "profileImageUrl": zod.string().nullish()
+}).optional()
+})
+
+
+/**
+ * @summary Remove a friend
+ */
+export const RemoveFriendParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
  * @summary Get recent activity log
  */
 export const GetActivityLogQueryParams = zod.object({

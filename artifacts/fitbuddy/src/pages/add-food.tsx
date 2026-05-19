@@ -9,7 +9,7 @@ import { getTodayStr } from "@/lib/date-utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
-import { DiaryEntryInputMealType } from "@workspace/api-client-react/src/generated/api.schemas";
+import { DiaryEntryInputMealType } from "@workspace/api-client-react";
 import { useApp } from "@/contexts/app-context";
 import { BarcodeScanner } from "@/components/barcode-scanner";
 

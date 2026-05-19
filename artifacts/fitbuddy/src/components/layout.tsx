@@ -1,13 +1,15 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Apple, BarChart3, Target, Home, ClipboardList, Sun, Moon, Globe } from "lucide-react";
+import { Activity, Apple, BarChart3, Target, Home, ClipboardList, Sun, Moon, Users, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
 import { useApp } from "@/contexts/app-context";
+import { useAuth } from "@workspace/replit-auth-web";
 import { Button } from "@/components/ui/button";
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { theme, toggleTheme, language, setLanguage, t } = useApp();
+  const { user, logout } = useAuth();
 
   const NAV_ITEMS = [
     { href: "/", label: t.nav.dashboard, icon: Home },
@@ -16,19 +18,27 @@ export function Layout({ children }: { children: ReactNode }) {
     { href: "/progress", label: t.nav.progress, icon: BarChart3 },
     { href: "/goals", label: t.nav.goals, icon: Target },
     { href: "/log", label: t.nav.activityLog, icon: ClipboardList },
+    { href: "/friends", label: t.nav.friends, icon: Users },
   ];
+
+  const displayName = user
+    ? [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || "User"
+    : "";
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       {/* Sidebar */}
       <aside className="hidden md:flex w-64 flex-col border-r border-border bg-card">
+        {/* Logo */}
         <div className="p-6 border-b border-border">
           <h1 className="text-2xl font-bold text-primary flex items-center gap-2">
             <Activity className="w-6 h-6" />
             FitBuddy
           </h1>
         </div>
-        <nav className="flex-1 p-4 space-y-1">
+
+        {/* Nav */}
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
@@ -42,7 +52,7 @@ export function Layout({ children }: { children: ReactNode }) {
                       : "text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
                   )}
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon className="w-5 h-5 shrink-0" />
                   {item.label}
                 </div>
               </Link>
@@ -50,8 +60,16 @@ export function Layout({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        {/* Settings bar at bottom of sidebar */}
-        <div className="p-4 border-t border-border space-y-2">
+        {/* Bottom settings */}
+        <div className="p-4 border-t border-border space-y-3">
+          {/* User info */}
+          {displayName && (
+            <div className="px-2 py-1">
+              <p className="text-xs text-muted-foreground truncate font-medium">{displayName}</p>
+            </div>
+          )}
+
+          {/* Language toggle */}
           <div className="flex items-center justify-between px-2">
             <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">{t.common.language}</span>
             <div className="flex items-center gap-1">
@@ -73,22 +91,28 @@ export function Layout({ children }: { children: ReactNode }) {
               </Button>
             </div>
           </div>
+
+          {/* Dark mode */}
           <Button
             variant="ghost"
             className="w-full justify-start gap-3 text-muted-foreground hover:text-foreground px-3"
             onClick={toggleTheme}
           >
             {theme === "dark" ? (
-              <>
-                <Sun className="w-4 h-4" />
-                <span className="text-sm">{t.common.lightMode}</span>
-              </>
+              <><Sun className="w-4 h-4" /><span className="text-sm">{t.common.lightMode}</span></>
             ) : (
-              <>
-                <Moon className="w-4 h-4" />
-                <span className="text-sm">{t.common.darkMode}</span>
-              </>
+              <><Moon className="w-4 h-4" /><span className="text-sm">{t.common.darkMode}</span></>
             )}
+          </Button>
+
+          {/* Logout */}
+          <Button
+            variant="ghost"
+            className="w-full justify-start gap-3 text-muted-foreground hover:text-foreground px-3"
+            onClick={logout}
+          >
+            <LogOut className="w-4 h-4" />
+            <span className="text-sm">{t.common.logout}</span>
           </Button>
         </div>
       </aside>
@@ -118,6 +142,9 @@ export function Layout({ children }: { children: ReactNode }) {
           </Button>
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={toggleTheme}>
             {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={logout}>
+            <LogOut className="w-4 h-4" />
           </Button>
         </div>
       </div>
