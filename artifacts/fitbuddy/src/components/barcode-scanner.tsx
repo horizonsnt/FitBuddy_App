@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BrowserMultiFormatReader } from "@zxing/browser";
+import { BrowserMultiFormatReader, type IScannerControls } from "@zxing/browser";
 import { NotFoundException } from "@zxing/library";
 import { Button } from "@/components/ui/button";
 import { X, Loader2 } from "lucide-react";
@@ -12,7 +12,7 @@ interface BarcodeScannerProps {
 
 export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const readerRef = useRef<BrowserMultiFormatReader | null>(null);
+  const controlsRef = useRef<IScannerControls | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(true);
   const { t } = useApp();
@@ -23,7 +23,6 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
     const start = async () => {
       try {
         const reader = new BrowserMultiFormatReader();
-        readerRef.current = reader;
 
         const devices = await BrowserMultiFormatReader.listVideoInputDevices();
         if (devices.length === 0) {
@@ -42,7 +41,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
 
         setIsStarting(false);
 
-        await reader.decodeFromVideoDevice(
+        const controls = await reader.decodeFromVideoDevice(
           rearCamera.deviceId,
           videoRef.current,
           (result, err) => {
@@ -55,6 +54,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
             }
           }
         );
+        controlsRef.current = controls;
       } catch {
         if (!stopped) {
           setError(t.addFood.cameraError);
@@ -67,7 +67,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
 
     return () => {
       stopped = true;
-      readerRef.current?.reset();
+      controlsRef.current?.stop();
     };
   }, [onDetected, t.addFood.cameraError]);
 
