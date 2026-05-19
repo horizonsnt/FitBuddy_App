@@ -5,76 +5,42 @@ interface LandingPageProps {
   onLogin: () => void;
 }
 
-const BLOG_POSTS = [
-  {
-    category: "Nutrition",
-    title: "How Many Calories Should You Actually Eat Per Day?",
-    excerpt: "Calorie needs vary widely based on age, weight, height, and activity level. Learn how to calculate your personal TDEE and set realistic goals that fuel your lifestyle without feeling deprived.",
-    readTime: "5 min read",
-    emoji: "🔥",
-  },
-  {
-    category: "Fitness",
-    title: "The Best Exercises for Weight Loss (Backed by Science)",
-    excerpt: "Not all exercise is created equal when it comes to fat loss. We break down cardio vs strength training, HIIT vs steady state, and what the research actually says about burning fat efficiently.",
-    readTime: "7 min read",
-    emoji: "💪",
-  },
-  {
-    category: "Nutrition",
-    title: "Understanding Macronutrients: Protein, Carbs, and Fat",
-    excerpt: "Macros are the foundation of any diet. Whether you're keto, high-carb, or somewhere in between, understanding what each macronutrient does in your body will transform how you eat.",
-    readTime: "6 min read",
-    emoji: "🥗",
-  },
-  {
-    category: "Q&A",
-    title: "Is It Better to Work Out in the Morning or Evening?",
-    excerpt: "There's no one-size-fits-all answer, but science gives us some clues. We explore how workout timing affects performance, sleep, hormone levels, and long-term consistency.",
-    readTime: "4 min read",
-    emoji: "⏰",
-  },
-  {
-    category: "Lifestyle",
-    title: "10 Healthy Meal Prep Ideas for the Whole Week",
-    excerpt: "Meal prepping is the single biggest factor in staying on track. These ten ideas take under two hours on Sunday and keep you fueled with balanced, delicious meals all week long.",
-    readTime: "8 min read",
-    emoji: "🥙",
-  },
-  {
-    category: "Q&A",
-    title: "Why Am I Not Losing Weight Even Though I'm Eating Less?",
-    excerpt: "Hitting a plateau can be incredibly frustrating. We look at the most common culprits — metabolic adaptation, underestimating portions, stress hormones — and what you can do about each one.",
-    readTime: "6 min read",
-    emoji: "📉",
-  },
-  {
-    category: "Fitness",
-    title: "How Much Protein Do You Really Need to Build Muscle?",
-    excerpt: "The gym community debates this endlessly. We cut through the noise and look at what the peer-reviewed research says about optimal protein intake for muscle growth, timing, and food sources.",
-    readTime: "5 min read",
-    emoji: "🥩",
-  },
-  {
-    category: "Lifestyle",
-    title: "How to Stay Motivated When the Results Feel Slow",
-    excerpt: "Consistency beats perfection every time. Discover psychological strategies — from identity-based habits to progress journaling — that keep people coming back even when progress stalls.",
-    readTime: "4 min read",
-    emoji: "🧠",
-  },
-];
-
-const FEATURES = [
-  { icon: Apple, title: "Smart Food Diary", desc: "Log every meal with our massive food database. Search, scan barcodes, and track macros with one tap." },
-  { icon: Activity, title: "Exercise Tracking", desc: "Log any workout — cardio, strength, sports — and see exactly how many calories you burned." },
-  { icon: BarChart3, title: "Progress Charts", desc: "Beautiful weight trend and calorie adherence charts that show your journey at a glance." },
-  { icon: Target, title: "Personalized Goals", desc: "Set your own calorie and macro targets based on your weight goal and activity level." },
-  { icon: Users, title: "Friend Challenges", desc: "Add friends, share progress, and keep each other accountable with a built-in social layer." },
-  { icon: Shield, title: "Private & Secure", desc: "Your data belongs to you. Each account is completely private — only you see your diary." },
-];
+const BLOG_POSTS = {
+  en: [
+    { category: "Nutrition", title: "How Many Calories Should You Actually Eat Per Day?", excerpt: "Calorie needs vary widely based on age, weight, height, and activity level. Learn how to calculate your personal TDEE and set realistic goals.", readTime: "5 min", emoji: "🔥" },
+    { category: "Fitness", title: "The Best Exercises for Weight Loss (Backed by Science)", excerpt: "Not all exercise is created equal when it comes to fat loss. We break down cardio vs strength training and what the research actually says.", readTime: "7 min", emoji: "💪" },
+    { category: "Nutrition", title: "Understanding Macronutrients: Protein, Carbs, and Fat", excerpt: "Macros are the foundation of any diet. Whether you're keto, high-carb, or somewhere in between, understanding them will transform how you eat.", readTime: "6 min", emoji: "🥗" },
+    { category: "Q&A", title: "Is It Better to Work Out in the Morning or Evening?", excerpt: "There's no one-size-fits-all answer, but science gives us some clues. We explore how workout timing affects performance, sleep, and hormones.", readTime: "4 min", emoji: "⏰" },
+    { category: "Lifestyle", title: "10 Healthy Meal Prep Ideas for the Whole Week", excerpt: "Meal prepping is the single biggest factor in staying on track. These ten ideas take under two hours on Sunday and keep you fueled all week.", readTime: "8 min", emoji: "🥙" },
+    { category: "Q&A", title: "Why Am I Not Losing Weight Even Though I'm Eating Less?", excerpt: "Hitting a plateau can be incredibly frustrating. We look at the most common culprits — metabolic adaptation, stress hormones, portion sizes.", readTime: "6 min", emoji: "📉" },
+    { category: "Fitness", title: "How Much Protein Do You Really Need to Build Muscle?", excerpt: "The gym community debates this endlessly. We cut through the noise and look at what the peer-reviewed research says about optimal protein intake.", readTime: "5 min", emoji: "🥩" },
+    { category: "Lifestyle", title: "How to Stay Motivated When the Results Feel Slow", excerpt: "Consistency beats perfection every time. Discover psychological strategies — from identity-based habits to progress journaling — that keep people going.", readTime: "4 min", emoji: "🧠" },
+  ],
+  ro: [
+    { category: "Nutriție", title: "Câte calorii ar trebui să mănânci pe zi?", excerpt: "Necesarul caloric variază mult în funcție de vârstă, greutate, înălțime și nivelul de activitate. Află cum să îți calculezi TDEE-ul personal și să îți setezi obiective realiste.", readTime: "5 min", emoji: "🔥" },
+    { category: "Fitness", title: "Cele mai bune exerciții pentru slăbit (bazate pe știință)", excerpt: "Nu toate exercițiile sunt la fel de eficiente pentru arderea grăsimilor. Analizăm cardio vs antrenament de forță și ce spune cercetarea despre pierderea eficientă a grăsimilor.", readTime: "7 min", emoji: "💪" },
+    { category: "Nutriție", title: "Înțelegerea macronutrienților: Proteine, Carbohidrați și Grăsimi", excerpt: "Macro-urile sunt baza oricărei diete. Indiferent dacă ești pe keto, high-carb sau undeva la mijloc, înțelegerea lor îți va transforma modul în care mănânci.", readTime: "6 min", emoji: "🥗" },
+    { category: "Întrebări frecvente", title: "E mai bine să faci sport dimineața sau seara?", excerpt: "Nu există un răspuns universal, dar știința ne oferă câteva indicii. Explorăm cum timing-ul antrenamentului afectează performanța, somnul și hormonii.", readTime: "4 min", emoji: "⏰" },
+    { category: "Stil de viață", title: "10 idei de meal prep sănătos pentru toată săptămâna", excerpt: "Pregătirea meselor este cel mai important factor pentru a rămâne pe drumul cel bun. Aceste zece idei durează sub două ore duminica și te țin energizat toată săptămâna.", readTime: "8 min", emoji: "🥙" },
+    { category: "Întrebări frecvente", title: "De ce nu slăbesc deși mănânc mai puțin?", excerpt: "Atingerea unui platou poate fi incredibil de frustrantă. Analizăm cele mai comune cauze — adaptarea metabolică, hormonii de stres, estimarea greșită a porțiilor.", readTime: "6 min", emoji: "📉" },
+    { category: "Fitness", title: "De câtă proteină ai cu adevărat nevoie pentru a construi masă musculară?", excerpt: "Comunitatea de fitness dezbate asta nesfârșit. Trecem prin zgomot și ne uităm la ce spune cercetarea despre aportul optim de proteine, timing și surse alimentare.", readTime: "5 min", emoji: "🥩" },
+    { category: "Stil de viață", title: "Cum să rămâi motivat când rezultatele par lente", excerpt: "Consecvența bate perfecțiunea de fiecare dată. Descoperă strategii psihologice — de la obiceiuri bazate pe identitate la jurnalizarea progresului — care îi mențin pe oameni pe drumul cel bun.", readTime: "4 min", emoji: "🧠" },
+  ],
+};
 
 export default function LandingPage({ onLogin }: LandingPageProps) {
-  const { theme, toggleTheme } = useApp();
+  const { theme, toggleTheme, language, setLanguage, t } = useApp();
+  const l = t.landing;
+  const posts = language === "ro" ? BLOG_POSTS.ro : BLOG_POSTS.en;
+
+  const FEATURES = [
+    { icon: Apple, title: l.feature1Title, desc: l.feature1Desc },
+    { icon: Activity, title: l.feature2Title, desc: l.feature2Desc },
+    { icon: BarChart3, title: l.feature3Title, desc: l.feature3Desc },
+    { icon: Target, title: l.feature4Title, desc: l.feature4Desc },
+    { icon: Users, title: l.feature5Title, desc: l.feature5Desc },
+    { icon: Shield, title: l.feature6Title, desc: l.feature6Desc },
+  ];
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -85,7 +51,23 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
             <Activity className="w-6 h-6 text-emerald-500" />
             <span className="text-xl font-bold">FitBuddy</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            {/* Language toggle */}
+            <div className="flex items-center gap-1 bg-secondary rounded-lg p-1">
+              <button
+                onClick={() => setLanguage("ro")}
+                className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors ${language === "ro" ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                RO
+              </button>
+              <button
+                onClick={() => setLanguage("en")}
+                className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors ${language === "en" ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                EN
+              </button>
+            </div>
+            {/* Dark mode */}
             <button
               onClick={toggleTheme}
               className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
@@ -96,7 +78,7 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
               onClick={onLogin}
               className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm transition-colors"
             >
-              Log in
+              {l.login}
             </button>
           </div>
         </div>
@@ -106,32 +88,32 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-24 text-center">
         <div className="inline-flex items-center gap-2 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full px-4 py-1.5 text-sm font-medium mb-6">
           <Zap className="w-3.5 h-3.5" />
-          Your fitness journey starts here
+          {l.badge}
         </div>
         <h1 className="text-5xl sm:text-6xl font-black tracking-tight mb-6 leading-tight">
-          Track food. Log workouts.<br />
-          <span className="text-emerald-500">Hit your goals.</span>
+          {l.headline1}<br />
+          <span className="text-emerald-500">{l.headline2}</span>
         </h1>
         <p className="text-xl text-muted-foreground max-w-xl mx-auto mb-10">
-          FitBuddy makes nutrition and fitness tracking effortless. Log meals, monitor macros, and watch your body transform — one day at a time.
+          {l.subheadline}
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <button
             onClick={onLogin}
             className="px-8 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-lg transition-colors shadow-lg shadow-emerald-500/25"
           >
-            Get started — it's free
+            {l.cta}
           </button>
           <a
             href="#features"
             className="px-8 py-4 rounded-xl border border-border hover:bg-secondary text-foreground font-semibold text-lg transition-colors flex items-center justify-center gap-2"
           >
-            See features <ChevronRight className="w-4 h-4" />
+            {l.seeFeatures} <ChevronRight className="w-4 h-4" />
           </a>
         </div>
         {/* Stats */}
         <div className="mt-16 grid grid-cols-3 gap-8 max-w-sm mx-auto">
-          {[["10K+", "Active users"], ["1M+", "Foods tracked"], ["98%", "Goal success"]].map(([num, label]) => (
+          {[["10K+", l.statsUsers], ["1M+", l.statsFoods], ["98%", l.statsSuccess]].map(([num, label]) => (
             <div key={label}>
               <div className="text-2xl font-black text-emerald-500">{num}</div>
               <div className="text-xs text-muted-foreground mt-1">{label}</div>
@@ -144,8 +126,8 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
       <section id="features" className="bg-secondary/30 py-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-14">
-            <h2 className="text-3xl font-bold mb-3">Everything you need to succeed</h2>
-            <p className="text-muted-foreground max-w-md mx-auto">One app for nutrition, fitness, and accountability — no subscriptions, no paywalls.</p>
+            <h2 className="text-3xl font-bold mb-3">{l.featuresTitle}</h2>
+            <p className="text-muted-foreground max-w-md mx-auto">{l.featuresSubtitle}</p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map((f) => {
@@ -167,11 +149,11 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
       {/* Blog */}
       <section className="py-20 max-w-6xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-14">
-          <h2 className="text-3xl font-bold mb-3">From the FitBuddy Blog</h2>
-          <p className="text-muted-foreground max-w-md mx-auto">Evidence-based answers to the fitness questions everyone is Googling.</p>
+          <h2 className="text-3xl font-bold mb-3">{l.blogTitle}</h2>
+          <p className="text-muted-foreground max-w-md mx-auto">{l.blogSubtitle}</p>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {BLOG_POSTS.map((post) => (
+          {posts.map((post) => (
             <article
               key={post.title}
               className="bg-card border border-border rounded-2xl p-5 hover:shadow-md transition-shadow cursor-pointer group"
@@ -190,13 +172,13 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
       {/* Bottom CTA */}
       <section className="bg-emerald-500 py-16">
         <div className="max-w-xl mx-auto px-4 text-center">
-          <h2 className="text-3xl font-black text-white mb-4">Ready to transform your health?</h2>
-          <p className="text-emerald-100 mb-8">Join thousands of people who use FitBuddy to eat better and move more every day.</p>
+          <h2 className="text-3xl font-black text-white mb-4">{l.ctaTitle}</h2>
+          <p className="text-emerald-100 mb-8">{l.ctaSubtitle}</p>
           <button
             onClick={onLogin}
             className="px-8 py-4 rounded-xl bg-white text-emerald-600 font-bold text-lg hover:bg-emerald-50 transition-colors shadow-lg"
           >
-            Start tracking for free
+            {l.ctaButton}
           </button>
         </div>
       </section>
@@ -208,7 +190,7 @@ export default function LandingPage({ onLogin }: LandingPageProps) {
             <Activity className="w-4 h-4 text-emerald-500" />
             <span className="text-sm font-semibold">FitBuddy</span>
           </div>
-          <p className="text-xs text-muted-foreground">© 2026 FitBuddy. Your data, your goals, your journey.</p>
+          <p className="text-xs text-muted-foreground">© 2026 FitBuddy. {l.footerTag}</p>
         </div>
       </footer>
     </div>

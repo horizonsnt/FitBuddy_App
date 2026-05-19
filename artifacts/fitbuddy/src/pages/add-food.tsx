@@ -1,6 +1,7 @@
 import { Layout } from "@/components/layout";
-import { useState, useCallback } from "react";
-import { useSearchFoods, useAddDiaryEntry, getGetDiaryQueryKey } from "@workspace/api-client-react";
+import { useState, useCallback, useMemo, useRef } from "react";
+import { useListFoods, useAddDiaryEntry, getGetDiaryQueryKey } from "@workspace/api-client-react";
+import type { Food } from "@workspace/api-client-react";
 import { useLocation, useSearch } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,6 @@ import { Search, Plus, ScanLine, Loader2 } from "lucide-react";
 import { getTodayStr } from "@/lib/date-utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { useQueryClient } from "@tanstack/react-query";
-import { useDebounce } from "@/hooks/use-debounce";
 import { DiaryEntryInputMealType } from "@workspace/api-client-react";
 import { useApp } from "@/contexts/app-context";
 import { BarcodeScanner } from "@/components/barcode-scanner";
@@ -28,25 +28,58 @@ interface OFFProduct {
   serving_size?: string;
 }
 
+function normalize(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[ăâ]/g, "a")
+    .replace(/[î]/g, "i")
+    .replace(/[ș]/g, "s")
+    .replace(/[ț]/g, "t");
+}
+
+function matchFood(food: Food, query: string, language: string): boolean {
+  if (!query.trim()) return true;
+  const q = normalize(query);
+  const roName = food.nameRo ?? "";
+  const displayName = language === "ro" && roName ? roName : food.name;
+  if (normalize(displayName).includes(q)) return true;
+  if (normalize(food.name).includes(q)) return true;
+  if (roName && normalize(roName).includes(q)) return true;
+  if (food.brand && normalize(food.brand).includes(q)) return true;
+  return false;
+}
+
+function foodDisplayName(food: Food, language: string): string {
+  if (language === "ro" && food.nameRo) return food.nameRo;
+  return food.name;
+}
+
 export default function AddFood() {
   const [, setLocation] = useLocation();
   const searchStr = useSearch();
   const params = new URLSearchParams(searchStr);
   const defaultMeal = (params.get("meal") as DiaryEntryInputMealType) || "breakfast";
-  const { t } = useApp();
+  const { t, language } = useApp();
 
   const [query, setQuery] = useState("");
-  const debouncedQuery = useDebounce(query, 500);
+  const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const [showScanner, setShowScanner] = useState(false);
   const [barcodeState, setBarcodeState] = useState<"idle" | "looking" | "found" | "notfound">("idle");
   const [scannedFood, setScannedFood] = useState<OFFProduct | null>(null);
   const [scannedBarcode, setScannedBarcode] = useState<string | null>(null);
 
-  const { data: foods, isLoading } = useSearchFoods(
-    { q: debouncedQuery },
-    { query: { enabled: debouncedQuery.length > 2, queryKey: ["searchFoods", debouncedQuery] } }
-  );
+  const { data: allFoods = [], isLoading } = useListFoods();
+
+  const filteredFoods = useMemo(() => {
+    if (!query.trim()) return allFoods;
+    return allFoods.filter(f => matchFood(f, query, language));
+  }, [allFoods, query, language]);
+
+  const showResults = focused || query.trim().length > 0;
 
   const addEntry = useAddDiaryEntry();
   const queryClient = useQueryClient();
@@ -54,12 +87,7 @@ export default function AddFood() {
 
   const handleAdd = (foodId: number) => {
     addEntry.mutate({
-      data: {
-        date: today,
-        mealType: defaultMeal,
-        foodId,
-        servings: 1
-      }
+      data: { date: today, mealType: defaultMeal, foodId, servings: 1 }
     }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetDiaryQueryKey({ date: today }) });
@@ -76,7 +104,6 @@ export default function AddFood() {
     try {
       const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${barcode}.json`);
       const data = await res.json();
-
       if (data.status === 1 && data.product) {
         setScannedFood(data.product as OFFProduct);
         setBarcodeState("found");
@@ -106,7 +133,6 @@ export default function AddFood() {
       servingSize: 100,
       servingUnit: "g",
     };
-
     try {
       const res = await fetch("/api/foods", {
         method: "POST",
@@ -116,7 +142,7 @@ export default function AddFood() {
       const created = await res.json();
       handleAdd(created.id);
     } catch {
-      // silently fail — reset
+      // silently fail
     }
   };
 
@@ -139,7 +165,7 @@ export default function AddFood() {
         />
       )}
 
-      <div className="space-y-8 max-w-2xl mx-auto">
+      <div className="space-y-6 max-w-2xl mx-auto">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">{t.addFood.title} {mealLabel()}</h1>
           <p className="text-muted-foreground">{t.addFood.subtitle}</p>
@@ -149,6 +175,7 @@ export default function AddFood() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
             <Input
+              ref={inputRef}
               className="pl-10 h-12 text-lg"
               placeholder={t.addFood.searchPlaceholder}
               value={query}
@@ -157,6 +184,8 @@ export default function AddFood() {
                 setBarcodeState("idle");
                 setScannedFood(null);
               }}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setTimeout(() => setFocused(false), 150)}
             />
           </div>
           <Button
@@ -215,41 +244,58 @@ export default function AddFood() {
           </div>
         )}
 
-        {/* Search results */}
-        <div className="space-y-4">
-          {isLoading && debouncedQuery.length > 2 && (
-            <div className="text-center p-8 text-muted-foreground">{t.addFood.searching}</div>
-          )}
-
-          {foods && foods.length === 0 && barcodeState === "idle" && (
-            <div className="text-center p-8 bg-muted/50 rounded-xl border border-dashed border-border text-muted-foreground">
-              {t.addFood.noResults} "{debouncedQuery}"
-            </div>
-          )}
-
-          {foods?.map(food => (
-            <Card key={food.id} className="hover:border-primary/50 transition-colors">
-              <CardContent className="p-4 flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold">{food.name}</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {food.brand && `${food.brand} • `}{food.servingSize} {food.servingUnit}
+        {/* Food list */}
+        {showResults && (
+          <div className="space-y-2">
+            {isLoading ? (
+              <div className="text-center p-8 text-muted-foreground">{t.addFood.searching}</div>
+            ) : filteredFoods.length === 0 ? (
+              <div className="text-center p-8 bg-muted/50 rounded-xl border border-dashed border-border text-muted-foreground">
+                {t.addFood.noResults} "{query}"
+              </div>
+            ) : (
+              <>
+                {!query.trim() && (
+                  <p className="text-xs text-muted-foreground px-1 pb-1">
+                    {language === "ro" ? `${filteredFoods.length} alimente disponibile` : `${filteredFoods.length} foods available`}
                   </p>
-                  <p className="text-xs font-medium mt-1">
-                    {food.calories} kcal • {food.protein}g P • {food.carbs}g C • {food.fat}g F
+                )}
+                {query.trim() && (
+                  <p className="text-xs text-muted-foreground px-1 pb-1">
+                    {language === "ro" ? `${filteredFoods.length} rezultate` : `${filteredFoods.length} results`}
                   </p>
-                </div>
-                <Button
-                  onClick={() => handleAdd(food.id)}
-                  disabled={addEntry.isPending}
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  {t.addFood.add}
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                )}
+                {filteredFoods.map(food => (
+                  <Card key={food.id} className="hover:border-primary/50 transition-colors">
+                    <CardContent className="p-4 flex items-center justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-bold truncate">{foodDisplayName(food, language)}</h3>
+                        {language === "ro" && food.nameRo && food.nameRo !== food.name && (
+                          <p className="text-xs text-muted-foreground">{food.name}</p>
+                        )}
+                        <p className="text-sm text-muted-foreground">
+                          {food.brand && `${food.brand} • `}{food.servingSize} {food.servingUnit}
+                        </p>
+                        <p className="text-xs font-medium mt-1">
+                          {food.calories} kcal • {food.protein}g P • {food.carbs}g C • {food.fat}g F
+                        </p>
+                      </div>
+                      <Button
+                        onClick={() => handleAdd(food.id)}
+                        disabled={addEntry.isPending}
+                        size="sm"
+                        className="shrink-0"
+                      >
+                        <Plus className="w-4 h-4 mr-1" />
+                        {t.addFood.add}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </>
+            )}
+          </div>
+        )}
       </div>
     </Layout>
   );

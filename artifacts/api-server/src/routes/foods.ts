@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { like, or } from "drizzle-orm";
+import { like, or, asc } from "drizzle-orm";
 import { db, foodsTable } from "@workspace/db";
 import {
   SearchFoodsQueryParams,
@@ -23,10 +23,12 @@ router.get("/foods/search", async (req, res): Promise<void> => {
     .where(
       or(
         like(foodsTable.name, `%${q}%`),
+        like(foodsTable.nameRo, `%${q}%`),
         like(foodsTable.brand, `%${q}%`)
       )
     )
-    .limit(20);
+    .orderBy(asc(foodsTable.name))
+    .limit(50);
   res.json(SearchFoodsResponse.parse(foods));
 });
 

@@ -5,6 +5,7 @@ import { z } from "zod/v4";
 export const foodsTable = pgTable("foods", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  nameRo: text("name_ro"),
   brand: text("brand"),
   calories: real("calories").notNull(),
   protein: real("protein").notNull(),

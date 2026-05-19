@@ -10,6 +10,8 @@ export interface Food {
   id: number;
   name: string;
   /** @nullable */
+  nameRo?: string | null;
+  /** @nullable */
   brand?: string | null;
   calories: number;
   protein: number;

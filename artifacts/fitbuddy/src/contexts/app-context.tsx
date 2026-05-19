@@ -21,7 +21,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
     const stored = localStorage.getItem("fitbuddy-language");
     if (stored === "ro" || stored === "en") return stored;
-    return "en";
+    return "ro";
   });
 
   useEffect(() => {

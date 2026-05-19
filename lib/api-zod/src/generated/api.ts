@@ -33,6 +33,7 @@ export const GetDiaryResponse = zod.object({
   "food": zod.object({
   "id": zod.number(),
   "name": zod.string(),
+  "nameRo": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "calories": zod.number(),
   "protein": zod.number(),
@@ -57,6 +58,7 @@ export const GetDiaryResponse = zod.object({
   "food": zod.object({
   "id": zod.number(),
   "name": zod.string(),
+  "nameRo": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "calories": zod.number(),
   "protein": zod.number(),
@@ -81,6 +83,7 @@ export const GetDiaryResponse = zod.object({
   "food": zod.object({
   "id": zod.number(),
   "name": zod.string(),
+  "nameRo": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "calories": zod.number(),
   "protein": zod.number(),
@@ -105,6 +108,7 @@ export const GetDiaryResponse = zod.object({
   "food": zod.object({
   "id": zod.number(),
   "name": zod.string(),
+  "nameRo": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "calories": zod.number(),
   "protein": zod.number(),
@@ -164,6 +168,7 @@ export const SearchFoodsQueryParams = zod.object({
 export const SearchFoodsResponseItem = zod.object({
   "id": zod.number(),
   "name": zod.string(),
+  "nameRo": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "calories": zod.number(),
   "protein": zod.number(),
@@ -184,6 +189,7 @@ export const SearchFoodsResponse = zod.array(SearchFoodsResponseItem)
 export const ListFoodsResponseItem = zod.object({
   "id": zod.number(),
   "name": zod.string(),
+  "nameRo": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "calories": zod.number(),
   "protein": zod.number(),
