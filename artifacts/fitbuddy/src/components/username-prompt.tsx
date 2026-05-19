@@ -30,14 +30,19 @@ export function UsernamePrompt() {
     try {
       await user.update({ username: candidate });
     } catch (err) {
-      const e = err as { errors?: Array<{ code?: string }> };
-      const code = e?.errors?.[0]?.code;
+      console.error("Clerk username update error:", err);
+      const e = err as {
+        errors?: Array<{ code?: string; message?: string; longMessage?: string }>;
+        message?: string;
+      };
+      const first = e?.errors?.[0];
+      const code = first?.code;
       if (code === "form_identifier_exists" || code === "form_username_taken") {
         setError(t.username.taken);
       } else if (code === "form_username_invalid_character" || code === "form_username_invalid_length") {
         setError(t.username.invalid);
       } else {
-        setError(t.username.generic);
+        setError(first?.longMessage || first?.message || e?.message || t.username.generic);
       }
     } finally {
       setSaving(false);
