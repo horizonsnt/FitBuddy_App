@@ -10,6 +10,8 @@ import dashboardRouter from "./dashboard";
 import activityRouter from "./activity";
 import friendsRouter from "./friends";
 import aiRouter from "./ai";
+import favoritesRouter from "./favorites";
+import achievementsRouter from "./achievements";
 
 const router: IRouter = Router();
 
@@ -24,5 +26,7 @@ router.use(dashboardRouter);
 router.use(activityRouter);
 router.use(friendsRouter);
 router.use(aiRouter);
+router.use(favoritesRouter);
+router.use(achievementsRouter);
 
 export default router;

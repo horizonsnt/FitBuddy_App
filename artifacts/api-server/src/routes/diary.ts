@@ -1,12 +1,29 @@
 import { getAuth } from '@clerk/express';
 import { Router, type IRouter } from "express";
-import { eq, and } from "drizzle-orm";
+import { eq, and, gte, lte } from "drizzle-orm";
+import { z } from "zod/v4";
 import { db, diaryEntriesTable, foodsTable } from "@workspace/db";
 import {
   GetDiaryQueryParams,
   AddDiaryEntryBody,
   DeleteDiaryEntryParams,
 } from "@workspace/api-zod";
+
+const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const MealType = z.enum(["breakfast", "lunch", "dinner", "snacks"]);
+const CopyDayBody = z.object({
+  fromDate: DateStr,
+  toDate: DateStr,
+  asPlan: z.boolean().optional().default(false),
+});
+const CopyMealBody = z.object({
+  fromDate: DateStr,
+  fromMeal: MealType,
+  toDate: DateStr,
+  toMeal: MealType,
+  asPlan: z.boolean().optional().default(false),
+});
+const RangeQuery = z.object({ from: DateStr, to: DateStr });
 
 const router: IRouter = Router();
 
@@ -135,6 +152,134 @@ router.post("/diary/entries", async (req, res): Promise<void> => {
     carbs: food.carbs * mult,
     fat: food.fat * mult,
   });
+});
+
+router.get("/diary/range", async (req, res): Promise<void> => {
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const parsed = RangeQuery.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { from, to } = parsed.data;
+
+  const rows = await db
+    .select({
+      id: diaryEntriesTable.id,
+      date: diaryEntriesTable.date,
+      mealType: diaryEntriesTable.mealType,
+      servings: diaryEntriesTable.servings,
+      isPlan: diaryEntriesTable.isPlan,
+      food: {
+        id: foodsTable.id,
+        name: foodsTable.name,
+        nameRo: foodsTable.nameRo,
+        calories: foodsTable.calories,
+        protein: foodsTable.protein,
+        carbs: foodsTable.carbs,
+        fat: foodsTable.fat,
+        servingSize: foodsTable.servingSize,
+        servingUnit: foodsTable.servingUnit,
+      },
+    })
+    .from(diaryEntriesTable)
+    .innerJoin(foodsTable, eq(diaryEntriesTable.foodId, foodsTable.id))
+    .where(
+      and(
+        eq(diaryEntriesTable.userId, userId),
+        gte(diaryEntriesTable.date, from),
+        lte(diaryEntriesTable.date, to),
+      ),
+    )
+    .orderBy(diaryEntriesTable.date, diaryEntriesTable.id);
+
+  const days: Record<string, typeof rows> = {};
+  for (const r of rows) {
+    (days[r.date] ||= []).push(r);
+  }
+  res.json({ from, to, days });
+});
+
+router.post("/diary/copy-day", async (req, res): Promise<void> => {
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const parsed = CopyDayBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { fromDate, toDate, asPlan } = parsed.data;
+  const source = await db
+    .select()
+    .from(diaryEntriesTable)
+    .where(and(eq(diaryEntriesTable.userId, userId), eq(diaryEntriesTable.date, fromDate)));
+  if (source.length === 0) {
+    res.json({ copied: 0 });
+    return;
+  }
+  const inserted = await db
+    .insert(diaryEntriesTable)
+    .values(
+      source.map((s) => ({
+        userId,
+        date: toDate,
+        mealType: s.mealType,
+        foodId: s.foodId,
+        servings: s.servings,
+        isPlan: asPlan,
+      })),
+    )
+    .returning({ id: diaryEntriesTable.id });
+  res.json({ copied: inserted.length });
+});
+
+router.post("/diary/copy-meal", async (req, res): Promise<void> => {
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const parsed = CopyMealBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { fromDate, fromMeal, toDate, toMeal, asPlan } = parsed.data;
+  const source = await db
+    .select()
+    .from(diaryEntriesTable)
+    .where(
+      and(
+        eq(diaryEntriesTable.userId, userId),
+        eq(diaryEntriesTable.date, fromDate),
+        eq(diaryEntriesTable.mealType, fromMeal),
+      ),
+    );
+  if (source.length === 0) {
+    res.json({ copied: 0 });
+    return;
+  }
+  const inserted = await db
+    .insert(diaryEntriesTable)
+    .values(
+      source.map((s) => ({
+        userId,
+        date: toDate,
+        mealType: toMeal,
+        foodId: s.foodId,
+        servings: s.servings,
+        isPlan: asPlan,
+      })),
+    )
+    .returning({ id: diaryEntriesTable.id });
+  res.json({ copied: inserted.length });
 });
 
 router.delete("/diary/entries/:id", async (req, res): Promise<void> => {

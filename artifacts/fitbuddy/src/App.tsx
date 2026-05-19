@@ -20,6 +20,8 @@ import Goals from "@/pages/goals";
 import Log from "@/pages/log";
 import Friends from "@/pages/friends";
 import SettingsPage from "@/pages/settings";
+import MealPlan from "@/pages/meal-plan";
+import AchievementsPage from "@/pages/achievements";
 
 const queryClient = new QueryClient();
 
@@ -143,6 +145,12 @@ function AppRoutes() {
       </Route>
       <Route path="/settings">
         <ProtectedRoute><SettingsPage /></ProtectedRoute>
+      </Route>
+      <Route path="/meal-plan">
+        <ProtectedRoute><MealPlan /></ProtectedRoute>
+      </Route>
+      <Route path="/achievements">
+        <ProtectedRoute><AchievementsPage /></ProtectedRoute>
       </Route>
       <Route component={NotFound} />
     </Switch>

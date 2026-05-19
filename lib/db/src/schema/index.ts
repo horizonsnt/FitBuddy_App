@@ -5,3 +5,5 @@ export * from "./weight";
 export * from "./goals";
 export * from "./auth";
 export * from "./friendships";
+export * from "./favorites";
+export * from "./achievements";

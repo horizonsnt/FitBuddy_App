@@ -7,6 +7,9 @@ import { Input } from "@/components/ui/input";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useApp } from "@/contexts/app-context";
+import { Sparkles } from "lucide-react";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { computeSmartMacros } from "@/lib/macros";
 
 export default function Goals() {
   const { data: goals, isLoading } = useGetGoals();
@@ -14,6 +17,23 @@ export default function Goals() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { t } = useApp();
+  const { data: currentUser } = useCurrentUser();
+
+  const handleSuggestMacros = () => {
+    const result = computeSmartMacros(currentUser);
+    if (!result) {
+      toast({ title: t.smartMacros.needProfile, variant: "destructive" });
+      return;
+    }
+    setFormData((prev) => ({
+      ...prev,
+      calories: String(result.calories),
+      protein: String(result.protein),
+      carbs: String(result.carbs),
+      fat: String(result.fat),
+    }));
+    toast({ title: t.smartMacros.suggested });
+  };
 
   const [formData, setFormData] = useState({
     calories: "",
@@ -67,11 +87,24 @@ export default function Goals() {
         </div>
 
         <Card>
-          <CardHeader>
-            <CardTitle>{t.goals.dailyTargets}</CardTitle>
-            <CardDescription>{t.goals.dailyTargetsDesc}</CardDescription>
+          <CardHeader className="flex flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle>{t.goals.dailyTargets}</CardTitle>
+              <CardDescription>{t.goals.dailyTargetsDesc}</CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={handleSuggestMacros}
+            >
+              <Sparkles className="w-4 h-4 mr-2" />
+              {t.smartMacros.suggestButton}
+            </Button>
           </CardHeader>
           <CardContent>
+            <p className="text-sm text-muted-foreground mb-4">{t.smartMacros.description}</p>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
                 <label className="text-sm font-medium">{t.goals.dailyCalories}</label>

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Apple, BarChart3, Target, Home, ClipboardList, Sun, Moon, Users, LogOut, Settings } from "lucide-react";
+import { Activity, Apple, BarChart3, Target, Home, ClipboardList, Sun, Moon, Users, LogOut, Settings, CalendarDays, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
 import { useApp } from "@/contexts/app-context";
@@ -22,9 +22,11 @@ export function Layout({ children }: { children: ReactNode }) {
   const NAV_ITEMS = [
     { href: "/dashboard", label: t.nav.dashboard, icon: Home },
     { href: "/diary", label: t.nav.foodDiary, icon: Apple },
+    { href: "/meal-plan", label: t.nav.mealPlan, icon: CalendarDays },
     { href: "/exercise", label: t.nav.exercise, icon: Activity },
     { href: "/progress", label: t.nav.progress, icon: BarChart3 },
     { href: "/goals", label: t.nav.goals, icon: Target },
+    { href: "/achievements", label: t.nav.achievements, icon: Trophy },
     { href: "/log", label: t.nav.activityLog, icon: ClipboardList },
     { href: "/friends", label: t.nav.friends, icon: Users },
     { href: "/settings", label: t.nav.settings, icon: Settings },

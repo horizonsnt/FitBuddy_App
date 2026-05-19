@@ -1,13 +1,15 @@
 import { Layout } from "@/components/layout";
 import { getTodayStr } from "@/lib/date-utils";
 import { useGetDiary, useDeleteDiaryEntry, getGetDiaryQueryKey } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Copy } from "lucide-react";
 import { Link } from "wouter";
 import { DiaryEntryMealType, type DiaryDayEntries, type DiaryEntry } from "@workspace/api-client-react";
 import { useApp } from "@/contexts/app-context";
+import { useToast } from "@/hooks/use-toast";
+import { copyDay } from "@/lib/diary-api";
 
 export default function Diary() {
   const today = getTodayStr();
@@ -15,6 +17,26 @@ export default function Diary() {
   const queryClient = useQueryClient();
   const deleteEntry = useDeleteDiaryEntry();
   const { t } = useApp();
+  const { toast } = useToast();
+
+  const yesterdayStr = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+  })();
+
+  const copyYesterdayMut = useMutation({
+    mutationFn: () => copyDay(yesterdayStr, today, false),
+    onSuccess: (r) => {
+      if (r.copied === 0) {
+        toast({ title: t.copyDiary.nothingToCopy });
+      } else {
+        toast({ title: `${r.copied} ${t.copyDiary.copied}` });
+        queryClient.invalidateQueries({ queryKey: getGetDiaryQueryKey({ date: today }) });
+      }
+    },
+    onError: () => toast({ title: t.copyDiary.copyError, variant: "destructive" }),
+  });
 
   const handleDelete = (id: number) => {
     deleteEntry.mutate({ id }, {
@@ -54,11 +76,19 @@ export default function Diary() {
   return (
     <Layout>
       <div className="space-y-8">
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center gap-3 flex-wrap">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">{t.diary.title}</h1>
             <p className="text-muted-foreground">{t.diary.subtitle}</p>
           </div>
+          <Button
+            variant="outline"
+            onClick={() => copyYesterdayMut.mutate()}
+            disabled={copyYesterdayMut.isPending}
+          >
+            <Copy className="w-4 h-4 mr-2" />
+            {t.copyDiary.copyYesterday}
+          </Button>
         </div>
 
         <div className="space-y-6">

@@ -82,6 +82,8 @@ export default function AddFood() {
   const searchStr = useSearch();
   const params = new URLSearchParams(searchStr);
   const defaultMeal = (params.get("meal") as DiaryEntryInputMealType) || "breakfast";
+  const dateParam = params.get("date");
+  const isPlanParam = params.get("plan") === "1";
   const { t, language } = useApp();
 
   const [query, setQuery] = useState("");
@@ -112,14 +114,16 @@ export default function AddFood() {
   const addEntry = useAddDiaryEntry();
   const queryClient = useQueryClient();
   const today = getTodayStr();
+  const targetDate = dateParam ?? today;
 
   const handleAdd = (foodId: number) => {
     addEntry.mutate({
-      data: { date: today, mealType: defaultMeal, foodId, servings: 1 }
+      data: { date: targetDate, mealType: defaultMeal, foodId, servings: 1 }
     }, {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getGetDiaryQueryKey({ date: today }) });
-        setLocation("/diary");
+        queryClient.invalidateQueries({ queryKey: getGetDiaryQueryKey({ date: targetDate }) });
+        queryClient.invalidateQueries({ queryKey: ["diary-range"] });
+        setLocation(isPlanParam || targetDate !== today ? "/meal-plan" : "/diary");
       }
     });
   };
