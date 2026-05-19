@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { getAuth, createClerkClient } from "@clerk/express";
 import { db, usersTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -32,6 +32,16 @@ router.get("/auth/user", async (req, res): Promise<void> => {
   try {
     const clerkUser = await clerk.users.getUser(userId);
     const email = clerkUser.emailAddresses[0]?.emailAddress ?? null;
+
+    // If a stale row exists with this email but a different id (e.g. from a
+    // previous auth system before the Clerk migration), remove it so the
+    // unique email constraint doesn't block provisioning.
+    if (email) {
+      await db.execute(
+        sql`DELETE FROM users WHERE email = ${email} AND id <> ${userId}`,
+      );
+    }
+
     const [created] = await db
       .insert(usersTable)
       .values({
