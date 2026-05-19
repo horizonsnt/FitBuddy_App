@@ -185,6 +185,16 @@ export const translations = {
       language: "Language",
       logout: "Log out",
     },
+    username: {
+      title: "Choose a username",
+      subtitle: "Pick a unique username — this is how others will see you.",
+      placeholder: "your_username",
+      save: "Save",
+      saving: "Saving...",
+      taken: "That username is already taken. Please try another.",
+      invalid: "Username must be 3–30 characters and contain only letters, numbers, dashes, or underscores.",
+      generic: "Could not save username. Please try again.",
+    },
   },
   ro: {
     nav: {
@@ -369,6 +379,16 @@ export const translations = {
       lightMode: "Mod luminos",
       language: "Limbă",
       logout: "Deconectare",
+    },
+    username: {
+      title: "Alege un nume de utilizator",
+      subtitle: "Alege un nume de utilizator unic — așa te vor vedea ceilalți.",
+      placeholder: "numele_tau",
+      save: "Salvează",
+      saving: "Se salvează...",
+      taken: "Acest nume de utilizator este deja folosit. Încearcă altul.",
+      invalid: "Numele trebuie să aibă 3–30 de caractere și să conțină doar litere, cifre, liniuțe sau underscore.",
+      generic: "Nu am putut salva numele de utilizator. Te rugăm să încerci din nou.",
     },
   },
 } as const;

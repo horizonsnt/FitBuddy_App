@@ -5,6 +5,7 @@ import { ReactNode } from "react";
 import { useApp } from "@/contexts/app-context";
 import { useUser, useClerk } from "@clerk/react";
 import { Button } from "@/components/ui/button";
+import { UsernamePrompt } from "@/components/username-prompt";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -24,9 +25,7 @@ export function Layout({ children }: { children: ReactNode }) {
     { href: "/friends", label: t.nav.friends, icon: Users },
   ];
 
-  const displayName = user
-    ? [user.firstName, user.lastName].filter(Boolean).join(" ") || user.primaryEmailAddress?.emailAddress || "User"
-    : "";
+  const displayName = user?.username ?? "";
 
   const handleSignOut = () => {
     signOut({ redirectUrl: basePath || "/" });
@@ -34,6 +33,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      <UsernamePrompt />
       {/* Sidebar */}
       <aside className="hidden md:flex w-64 flex-col border-r border-border bg-card">
         {/* Logo */}
