@@ -23,7 +23,24 @@ import SettingsPage from "@/pages/settings";
 import MealPlan from "@/pages/meal-plan";
 import AchievementsPage from "@/pages/achievements";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Don't retry auth failures (Clerk session may still be loading) — let
+      // the per-page auth gate handle re-fetching once signed in.
+      retry: (failureCount, error) => {
+        const status = (error as { status?: number; response?: { status?: number } })?.status
+          ?? (error as { response?: { status?: number } })?.response?.status;
+        if (status && status >= 400 && status < 500) return false;
+        return failureCount < 2;
+      },
+      // Avoid the long 1s/2s/4s backoff that compounded page-load latency.
+      retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 3000),
+      refetchOnWindowFocus: false,
+      staleTime: 30_000,
+    },
+  },
+});
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
