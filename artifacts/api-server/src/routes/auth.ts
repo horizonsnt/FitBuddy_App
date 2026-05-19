@@ -9,6 +9,8 @@ const clerk = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY,
 });
 
+const USERNAME_RE = /^[a-zA-Z0-9_-]{3,30}$/;
+
 router.get("/auth/user", async (req, res): Promise<void> => {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -54,6 +56,59 @@ router.get("/auth/user", async (req, res): Promise<void> => {
   } catch (err) {
     req.log.error({ err }, "Failed to provision user");
     res.status(500).json({ error: "Failed to provision user" });
+  }
+});
+
+router.post("/auth/username", async (req, res): Promise<void> => {
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const raw = (req.body as { username?: unknown })?.username;
+  if (typeof raw !== "string") {
+    res.status(400).json({ error: "invalid", message: "Username is required." });
+    return;
+  }
+  const candidate = raw.trim();
+  if (!USERNAME_RE.test(candidate)) {
+    res.status(400).json({ error: "invalid", message: "Username must be 3–30 characters and contain only letters, numbers, dashes, or underscores." });
+    return;
+  }
+
+  const [existing] = await db
+    .select({ id: usersTable.id })
+    .from(usersTable)
+    .where(eq(usersTable.username, candidate))
+    .limit(1);
+
+  if (existing && existing.id !== userId) {
+    res.status(409).json({ error: "taken", message: "That username is already taken." });
+    return;
+  }
+
+  try {
+    const [updated] = await db
+      .update(usersTable)
+      .set({ username: candidate, updatedAt: new Date() })
+      .where(eq(usersTable.id, userId))
+      .returning();
+
+    if (!updated) {
+      res.status(404).json({ error: "not_found", message: "User not provisioned yet." });
+      return;
+    }
+
+    res.json(updated);
+  } catch (err) {
+    const pgErr = err as { code?: string };
+    if (pgErr?.code === "23505") {
+      res.status(409).json({ error: "taken", message: "That username is already taken." });
+      return;
+    }
+    req.log.error({ err }, "Failed to set username");
+    res.status(500).json({ error: "internal", message: "Could not save username." });
   }
 });
 

@@ -1,23 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useUser } from "@clerk/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/contexts/app-context";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,30}$/;
+const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export function UsernamePrompt() {
-  const { user, isLoaded } = useUser();
+  const { isLoaded: clerkLoaded, isSignedIn } = useUser();
+  const { data: currentUser, isLoading } = useCurrentUser();
+  const queryClient = useQueryClient();
   const { t } = useApp();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  if (!isLoaded || !user) return null;
-  if (user.username) return null;
+  useEffect(() => {
+    setError(null);
+  }, [value]);
 
-  const open = true;
+  if (!clerkLoaded || !isSignedIn) return null;
+  if (isLoading || !currentUser) return null;
+  if (currentUser.username) return null;
 
   const handleSave = async () => {
     setError(null);
@@ -28,29 +36,34 @@ export function UsernamePrompt() {
     }
     setSaving(true);
     try {
-      await user.update({ username: candidate });
-    } catch (err) {
-      console.error("Clerk username update error:", err);
-      const e = err as {
-        errors?: Array<{ code?: string; message?: string; longMessage?: string }>;
-        message?: string;
-      };
-      const first = e?.errors?.[0];
-      const code = first?.code;
-      if (code === "form_identifier_exists" || code === "form_username_taken") {
+      const res = await fetch(`${API_BASE}/api/auth/username`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: candidate }),
+      });
+      if (res.ok) {
+        await queryClient.invalidateQueries({ queryKey: ["current-user"] });
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+      if (data?.error === "taken") {
         setError(t.username.taken);
-      } else if (code === "form_username_invalid_character" || code === "form_username_invalid_length") {
+      } else if (data?.error === "invalid") {
         setError(t.username.invalid);
       } else {
-        setError(first?.longMessage || first?.message || e?.message || t.username.generic);
+        setError(data?.message || t.username.generic);
       }
+    } catch (err) {
+      console.error("Set username error:", err);
+      setError(t.username.generic);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Dialog open={open}>
+    <Dialog open>
       <DialogContent
         className="sm:max-w-md"
         onPointerDownOutside={(e) => e.preventDefault()}

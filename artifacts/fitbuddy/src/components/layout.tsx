@@ -3,16 +3,17 @@ import { Activity, Apple, BarChart3, Target, Home, ClipboardList, Sun, Moon, Use
 import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
 import { useApp } from "@/contexts/app-context";
-import { useUser, useClerk } from "@clerk/react";
+import { useClerk } from "@clerk/react";
 import { Button } from "@/components/ui/button";
 import { UsernamePrompt } from "@/components/username-prompt";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { theme, toggleTheme, language, setLanguage, t } = useApp();
-  const { user } = useUser();
+  const { data: user } = useCurrentUser();
   const { signOut } = useClerk();
 
   const NAV_ITEMS = [
