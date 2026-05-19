@@ -82,7 +82,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Show when="signed-in">
-        <Layout>{children}</Layout>
+        {children}
       </Show>
       <Show when="signed-out">
         <Redirect to="/" />
