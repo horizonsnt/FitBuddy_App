@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useUser } from "@clerk/react";
+import { useUser, useAuth } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export function ProfileSetup() {
   const { isLoaded: clerkLoaded, isSignedIn } = useUser();
+  const { getToken } = useAuth();
   const { data: currentUser, isLoading } = useCurrentUser();
   const queryClient = useQueryClient();
   const { t } = useApp();
@@ -44,10 +45,13 @@ export function ProfileSetup() {
     }
     setSaving(true);
     try {
+      const token = await getToken().catch(() => null);
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
       const res = await fetch(`${API_BASE}/api/auth/profile`, {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ birthDate, sex, heightCm: height, activityLevel, goalType }),
       });
       if (res.ok) {
