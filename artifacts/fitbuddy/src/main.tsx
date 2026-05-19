@@ -2,32 +2,38 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 
+const SW_CLEANUP_FLAG = "fitbuddy-sw-cleaned";
+
+async function cleanupDevServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    const hadOne = regs.length > 0;
+    await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k).catch(() => false)));
+    }
+    // Reload at most once per tab so we don't loop if the SW takes a moment
+    // to fully unregister.
+    if (hadOne && !sessionStorage.getItem(SW_CLEANUP_FLAG)) {
+      sessionStorage.setItem(SW_CLEANUP_FLAG, "1");
+      window.location.reload();
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 if ("serviceWorker" in navigator) {
   if (import.meta.env.PROD) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     });
   } else {
-    // In dev, the SW intercepts Vite's HMR module requests and slows
-    // the app dramatically. Unregister any previously-installed worker
-    // and drop its caches so the page reloads cleanly.
-    navigator.serviceWorker.getRegistrations().then((regs) => {
-      let hadOne = false;
-      for (const r of regs) {
-        hadOne = true;
-        r.unregister().catch(() => {});
-      }
-      if ("caches" in window) {
-        caches.keys().then((keys) => {
-          for (const k of keys) caches.delete(k).catch(() => {});
-        });
-      }
-      if (hadOne) {
-        // Force a clean reload once the SW is gone so cached responses
-        // from the old worker don't keep being served.
-        setTimeout(() => window.location.reload(), 100);
-      }
-    }).catch(() => {});
+    // In dev, the SW intercepts Vite's HMR module requests and slows the
+    // app dramatically. Unregister any previously-installed worker.
+    void cleanupDevServiceWorker();
   }
 }
 
