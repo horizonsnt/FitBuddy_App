@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const exercisesTable = pgTable("exercises", {
   id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
   date: text("date").notNull(),
   name: text("name").notNull(),
   category: text("category").notNull().default("cardio"),

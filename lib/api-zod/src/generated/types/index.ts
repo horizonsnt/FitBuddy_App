@@ -8,6 +8,10 @@
 
 export * from './activityItem';
 export * from './activityItemType';
+export * from './authorizationSessionHeaderParameter';
+export * from './authUser';
+export * from './authUserEnvelope';
+export * from './beginBrowserLoginParams';
 export * from './dailyNutritionSummary';
 export * from './dashboardSummary';
 export * from './diaryDay';
@@ -30,6 +34,7 @@ export * from './goals';
 export * from './goalsActivityLevel';
 export * from './goalsInput';
 export * from './goalsInputActivityLevel';
+export * from './handleBrowserLoginCallbackParams';
 export * from './healthStatus';
 export * from './listExercisesParams';
 export * from './nutritionTotals';

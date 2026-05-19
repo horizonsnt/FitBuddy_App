@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { db, diaryEntriesTable, foodsTable, exercisesTable, weightLogsTable, goalsTable } from "@workspace/db";
 import { GetDashboardSummaryQueryParams, GetWeeklyReportQueryParams } from "@workspace/api-zod";
 
@@ -16,10 +16,15 @@ function addDays(dateStr: string, days: number): string {
 }
 
 router.get("/dashboard/summary", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const userId = req.user.id;
   const parsed = GetDashboardSummaryQueryParams.safeParse(req.query);
   const date = (parsed.success && parsed.data.date) ? parsed.data.date : getTodayDate();
 
-  const [goals] = await db.select().from(goalsTable).limit(1);
+  const [goals] = await db.select().from(goalsTable).where(eq(goalsTable.userId, userId)).limit(1);
   const calorieGoal = goals?.calories ?? 2000;
   const proteinGoal = goals?.protein ?? 150;
   const carbsGoal = goals?.carbs ?? 200;
@@ -35,7 +40,7 @@ router.get("/dashboard/summary", async (req, res): Promise<void> => {
     })
     .from(diaryEntriesTable)
     .innerJoin(foodsTable, eq(diaryEntriesTable.foodId, foodsTable.id))
-    .where(eq(diaryEntriesTable.date, date));
+    .where(and(eq(diaryEntriesTable.userId, userId), eq(diaryEntriesTable.date, date)));
 
   let caloriesConsumed = 0;
   let protein = 0;
@@ -51,7 +56,7 @@ router.get("/dashboard/summary", async (req, res): Promise<void> => {
   const exercises = await db
     .select({ caloriesBurned: exercisesTable.caloriesBurned })
     .from(exercisesTable)
-    .where(eq(exercisesTable.date, date));
+    .where(and(eq(exercisesTable.userId, userId), eq(exercisesTable.date, date)));
 
   const caloriesBurned = exercises.reduce((sum, e) => sum + e.caloriesBurned, 0);
   const exerciseCount = exercises.length;
@@ -59,6 +64,7 @@ router.get("/dashboard/summary", async (req, res): Promise<void> => {
   const [latestWeight] = await db
     .select({ weightLbs: weightLogsTable.weightLbs })
     .from(weightLogsTable)
+    .where(eq(weightLogsTable.userId, userId))
     .orderBy(desc(weightLogsTable.date))
     .limit(1);
 
@@ -83,10 +89,15 @@ router.get("/dashboard/summary", async (req, res): Promise<void> => {
 });
 
 router.get("/dashboard/weekly", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const userId = req.user.id;
   const parsed = GetWeeklyReportQueryParams.safeParse(req.query);
   const startDate = (parsed.success && parsed.data.startDate) ? parsed.data.startDate : addDays(getTodayDate(), -6);
 
-  const [goals] = await db.select().from(goalsTable).limit(1);
+  const [goals] = await db.select().from(goalsTable).where(eq(goalsTable.userId, userId)).limit(1);
   const calorieGoal = goals?.calories ?? 2000;
 
   const results = [];
@@ -103,7 +114,7 @@ router.get("/dashboard/weekly", async (req, res): Promise<void> => {
       })
       .from(diaryEntriesTable)
       .innerJoin(foodsTable, eq(diaryEntriesTable.foodId, foodsTable.id))
-      .where(eq(diaryEntriesTable.date, date));
+      .where(and(eq(diaryEntriesTable.userId, userId), eq(diaryEntriesTable.date, date)));
 
     let calories = 0;
     let protein = 0;

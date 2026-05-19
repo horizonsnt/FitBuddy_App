@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const weightLogsTable = pgTable("weight_logs", {
   id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
   date: text("date").notNull(),
   weightLbs: real("weight_lbs").notNull(),
   notes: text("notes"),

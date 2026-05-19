@@ -5,6 +5,22 @@
  * FitBuddy API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface AuthUser {
+  id: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  firstName: string | null;
+  /** @nullable */
+  lastName: string | null;
+  /** @nullable */
+  profileImageUrl: string | null;
+}
+
+export interface AuthUserEnvelope {
+  user: AuthUser | null;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -253,6 +269,11 @@ export interface ActivityItem {
   createdAt: string;
 }
 
+/**
+ * Opaque session token — Bearer <sid>.
+ */
+export type AuthorizationSessionHeaderParameter = string;
+
 export type GetDiaryParams = {
 /**
  * Date in YYYY-MM-DD format
@@ -274,6 +295,15 @@ date?: string;
 
 export type GetWeeklyReportParams = {
 startDate?: string;
+};
+
+export type BeginBrowserLoginParams = {
+returnTo?: string;
+};
+
+export type HandleBrowserLoginCallbackParams = {
+code?: string;
+state?: string;
 };
 
 export type GetActivityLogParams = {

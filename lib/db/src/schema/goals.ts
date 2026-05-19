@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const goalsTable = pgTable("goals", {
   id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().unique(),
   calories: integer("calories").notNull().default(2000),
   protein: integer("protein").notNull().default(150),
   carbs: integer("carbs").notNull().default(200),

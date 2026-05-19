@@ -10,12 +10,17 @@ import {
 const router: IRouter = Router();
 
 router.get("/diary", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   const parsed = GetDiaryQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
   const { date } = parsed.data;
+  const userId = req.user.id;
 
   const entries = await db
     .select({
@@ -40,7 +45,7 @@ router.get("/diary", async (req, res): Promise<void> => {
     })
     .from(diaryEntriesTable)
     .innerJoin(foodsTable, eq(diaryEntriesTable.foodId, foodsTable.id))
-    .where(eq(diaryEntriesTable.date, date))
+    .where(and(eq(diaryEntriesTable.userId, userId), eq(diaryEntriesTable.date, date)))
     .orderBy(diaryEntriesTable.id);
 
   const grouped: Record<string, typeof entries> = {
@@ -92,6 +97,10 @@ router.get("/diary", async (req, res): Promise<void> => {
 });
 
 router.post("/diary/entries", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   const parsed = AddDiaryEntryBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -109,7 +118,7 @@ router.post("/diary/entries", async (req, res): Promise<void> => {
 
   const [entry] = await db
     .insert(diaryEntriesTable)
-    .values(parsed.data)
+    .values({ ...parsed.data, userId: req.user.id })
     .returning();
 
   const mult = entry.servings;
@@ -127,6 +136,10 @@ router.post("/diary/entries", async (req, res): Promise<void> => {
 });
 
 router.delete("/diary/entries/:id", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const paramsParsed = DeleteDiaryEntryParams.safeParse({ id: parseInt(raw, 10) });
   if (!paramsParsed.success) {
@@ -135,7 +148,7 @@ router.delete("/diary/entries/:id", async (req, res): Promise<void> => {
   }
   await db
     .delete(diaryEntriesTable)
-    .where(eq(diaryEntriesTable.id, paramsParsed.data.id));
+    .where(and(eq(diaryEntriesTable.id, paramsParsed.data.id), eq(diaryEntriesTable.userId, req.user.id)));
   res.sendStatus(204);
 });
 

@@ -1,11 +1,15 @@
 import { Router, type IRouter } from "express";
-import { desc } from "drizzle-orm";
+import { desc, eq, and } from "drizzle-orm";
 import { db, diaryEntriesTable, foodsTable, exercisesTable, weightLogsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
 
 const router: IRouter = Router();
 
 router.get("/activity", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const userId = req.user.id;
   const limit = Math.min(parseInt((req.query as Record<string, string>).limit ?? "50", 10) || 50, 100);
 
   const [diaryRows, exerciseRows, weightRows] = await Promise.all([
@@ -21,16 +25,19 @@ router.get("/activity", async (req, res): Promise<void> => {
       })
       .from(diaryEntriesTable)
       .innerJoin(foodsTable, eq(diaryEntriesTable.foodId, foodsTable.id))
+      .where(eq(diaryEntriesTable.userId, userId))
       .orderBy(desc(diaryEntriesTable.createdAt))
       .limit(limit),
     db
       .select()
       .from(exercisesTable)
+      .where(eq(exercisesTable.userId, userId))
       .orderBy(desc(exercisesTable.createdAt))
       .limit(limit),
     db
       .select()
       .from(weightLogsTable)
+      .where(and(eq(weightLogsTable.userId, userId)))
       .orderBy(desc(weightLogsTable.createdAt))
       .limit(limit),
   ]);
