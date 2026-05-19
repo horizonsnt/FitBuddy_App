@@ -5,10 +5,13 @@ import type { Food } from "@workspace/api-client-react";
 import { useLocation, useSearch } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Plus, ScanLine, Loader2, Camera, X, CheckCircle, AlertCircle } from "lucide-react";
+import { Search, Plus, ScanLine, Loader2, Camera, X, CheckCircle, AlertCircle, Star } from "lucide-react";
+import { useFavoriteIds, useToggleFavorite } from "@/hooks/use-favorites";
 import { getTodayStr } from "@/lib/date-utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@clerk/react";
+import { authedFetch } from "@/lib/authed-fetch";
 import { DiaryEntryInputMealType } from "@workspace/api-client-react";
 import { useApp } from "@/contexts/app-context";
 import { BarcodeScanner } from "@/components/barcode-scanner";
@@ -85,6 +88,7 @@ export default function AddFood() {
   const dateParam = params.get("date");
   const isPlanParam = params.get("plan") === "1";
   const { t, language } = useApp();
+  const { getToken } = useAuth();
 
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
@@ -103,13 +107,18 @@ export default function AddFood() {
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const { data: allFoods = [], isLoading } = useListFoods();
+  const favoriteIds = useFavoriteIds();
+  const toggleFavorite = useToggleFavorite();
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   const filteredFoods = useMemo(() => {
-    if (!query.trim()) return allFoods;
-    return allFoods.filter(f => matchFood(f, query, language));
-  }, [allFoods, query, language]);
+    let list = allFoods;
+    if (favoritesOnly) list = list.filter((f) => favoriteIds.has(f.id));
+    if (query.trim()) list = list.filter((f) => matchFood(f, query, language));
+    return list;
+  }, [allFoods, query, language, favoritesOnly, favoriteIds]);
 
-  const showResults = focused || query.trim().length > 0;
+  const showResults = focused || query.trim().length > 0 || favoritesOnly;
 
   const addEntry = useAddDiaryEntry();
   const queryClient = useQueryClient();
@@ -166,11 +175,15 @@ export default function AddFood() {
       servingUnit: "g",
     };
     try {
-      const res = await fetch("/api/foods", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(foodData),
-      });
+      const res = await authedFetch(
+        "/api/foods",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(foodData),
+        },
+        getToken,
+      );
       const created = await res.json();
       handleAdd(created.id);
     } catch {
@@ -184,11 +197,15 @@ export default function AddFood() {
     setPhotoState("analyzing");
 
     try {
-      const res = await fetch("/api/ai/scan-food", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64: base64 }),
-      });
+      const res = await authedFetch(
+        "/api/ai/scan-food",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: base64 }),
+        },
+        getToken,
+      );
       if (!res.ok) throw new Error("AI scan failed");
       const result: AIScanResult = await res.json();
       setAiResult(result);
@@ -211,11 +228,15 @@ export default function AddFood() {
       servingUnit: aiResult.servingUnit,
     };
     try {
-      const res = await fetch("/api/foods", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(foodData),
-      });
+      const res = await authedFetch(
+        "/api/foods",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(foodData),
+        },
+        getToken,
+      );
       const created = await res.json();
       handleAdd(created.id);
       setShowPhotoScanner(false);
@@ -404,6 +425,17 @@ export default function AddFood() {
             />
           </div>
           <Button
+            type="button"
+            variant={favoritesOnly ? "default" : "outline"}
+            className="h-12 px-4 flex-shrink-0 gap-2"
+            onClick={() => setFavoritesOnly((v) => !v)}
+            aria-pressed={favoritesOnly}
+            title={t.favorites.showFavoritesOnly}
+          >
+            <Star className={`w-5 h-5 ${favoritesOnly ? "fill-current" : ""}`} />
+            <span className="hidden sm:inline">{t.favorites.showFavoritesOnly}</span>
+          </Button>
+          <Button
             variant="outline"
             className="h-12 px-4 flex-shrink-0 gap-2"
             onClick={() => {
@@ -491,33 +523,51 @@ export default function AddFood() {
                     {language === "ro" ? `${filteredFoods.length} rezultate` : `${filteredFoods.length} results`}
                   </p>
                 )}
-                {filteredFoods.map(food => (
-                  <Card key={food.id} className="hover:border-primary/50 transition-colors">
-                    <CardContent className="p-4 flex items-center justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-bold truncate">{foodDisplayName(food, language)}</h3>
-                        {language === "ro" && food.nameRo && food.nameRo !== food.name && (
-                          <p className="text-xs text-muted-foreground">{food.name}</p>
-                        )}
-                        <p className="text-sm text-muted-foreground">
-                          {food.brand && `${food.brand} • `}{food.servingSize} {food.servingUnit}
-                        </p>
-                        <p className="text-xs font-medium mt-1">
-                          {food.calories} kcal • {food.protein}g P • {food.carbs}g C • {food.fat}g F
-                        </p>
-                      </div>
-                      <Button
-                        onClick={() => handleAdd(food.id)}
-                        disabled={addEntry.isPending}
-                        size="sm"
-                        className="shrink-0"
-                      >
-                        <Plus className="w-4 h-4 mr-1" />
-                        {t.addFood.add}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
+                {filteredFoods.map(food => {
+                  const isFav = favoriteIds.has(food.id);
+                  return (
+                    <Card key={food.id} className="hover:border-primary/50 transition-colors">
+                      <CardContent className="p-4 flex items-center justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-bold truncate">{foodDisplayName(food, language)}</h3>
+                          {language === "ro" && food.nameRo && food.nameRo !== food.name && (
+                            <p className="text-xs text-muted-foreground">{food.name}</p>
+                          )}
+                          <p className="text-sm text-muted-foreground">
+                            {food.brand && `${food.brand} • `}{food.servingSize} {food.servingUnit}
+                          </p>
+                          <p className="text-xs font-medium mt-1">
+                            {food.calories} kcal • {food.protein}g P • {food.carbs}g C • {food.fat}g F
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-pressed={isFav}
+                            aria-label={isFav ? t.favorites.removeFromFavorites : t.favorites.addToFavorites}
+                            title={isFav ? t.favorites.removeFromFavorites : t.favorites.addToFavorites}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => toggleFavorite.mutate({ food, isFavorite: isFav })}
+                          >
+                            <Star
+                              className={`w-5 h-5 ${isFav ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"}`}
+                            />
+                          </Button>
+                          <Button
+                            onClick={() => handleAdd(food.id)}
+                            disabled={addEntry.isPending}
+                            size="sm"
+                          >
+                            <Plus className="w-4 h-4 mr-1" />
+                            {t.addFood.add}
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </>
             )}
           </div>

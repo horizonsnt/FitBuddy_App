@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/react";
-
-const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+import { API_BASE, authedFetch } from "@/lib/authed-fetch";
 
 export type AchievementKey =
   | "first_meal"
@@ -34,12 +33,12 @@ export type AchievementsResponse = {
 };
 
 export function useAchievements() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, getToken } = useAuth();
   return useQuery<AchievementsResponse>({
     queryKey: ["achievements"],
     enabled: isLoaded && isSignedIn,
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/achievements`, { credentials: "include" });
+      const res = await authedFetch(`${API_BASE}/api/achievements`, { method: "GET" }, getToken);
       if (!res.ok) throw new Error("Failed to load achievements");
       return (await res.json()) as AchievementsResponse;
     },

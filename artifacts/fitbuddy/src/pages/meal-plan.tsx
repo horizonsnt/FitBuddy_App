@@ -7,6 +7,7 @@ import { Link } from "wouter";
 import { useState } from "react";
 import { useApp } from "@/contexts/app-context";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@clerk/react";
 import {
   getDiaryRange,
   copyDay,
@@ -37,6 +38,7 @@ export default function MealPlan() {
   const { t, language } = useApp();
   const { toast } = useToast();
   const qc = useQueryClient();
+  const { getToken, isLoaded, isSignedIn } = useAuth();
   const [weekStart, setWeekStart] = useState<Date>(() => startOfWeek(new Date()));
 
   const from = fmt(weekStart);
@@ -44,12 +46,13 @@ export default function MealPlan() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["diary-range", from, to],
-    queryFn: () => getDiaryRange(from, to),
+    enabled: isLoaded && isSignedIn,
+    queryFn: () => getDiaryRange(from, to, getToken),
   });
 
   const copyDayMut = useMutation({
     mutationFn: ({ fromDate, toDate }: { fromDate: string; toDate: string }) =>
-      copyDay(fromDate, toDate, true),
+      copyDay(fromDate, toDate, true, getToken),
     onSuccess: (r) => {
       toast({ title: `${r.copied} ${t.mealPlan.entriesCopied}` });
       qc.invalidateQueries({ queryKey: ["diary-range"] });

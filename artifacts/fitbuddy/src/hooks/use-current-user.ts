@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/react";
-
-const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+import { API_BASE, authedFetch } from "@/lib/authed-fetch";
 
 export type Sex = "male" | "female" | "other";
 export type ActivityLevel = "sedentary" | "light" | "moderate" | "very_active" | "extra_active";
@@ -33,12 +32,12 @@ export type CurrentUser = {
 };
 
 export function useCurrentUser() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, getToken } = useAuth();
   return useQuery<CurrentUser | null>({
     queryKey: ["current-user"],
     enabled: isLoaded && isSignedIn,
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/auth/user`, { credentials: "include" });
+      const res = await authedFetch(`${API_BASE}/api/auth/user`, { method: "GET" }, getToken);
       if (!res.ok) throw new Error("Failed to load user");
       return (await res.json()) as CurrentUser | null;
     },

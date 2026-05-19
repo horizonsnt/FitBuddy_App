@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@clerk/react";
+import { authedFetch } from "@/lib/authed-fetch";
 import { Layout } from "@/components/layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -18,6 +20,7 @@ export default function SettingsPage() {
   const { data: user } = useCurrentUser();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { getToken } = useAuth();
 
   // Profile state (editable)
   const [birthDate, setBirthDate] = useState("");
@@ -62,18 +65,21 @@ export default function SettingsPage() {
   const saveProfile = async () => {
     setSavingProfile(true);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/profile`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          birthDate,
-          sex,
-          heightCm: Number(heightCm),
-          activityLevel,
-          goalType,
-        }),
-      });
+      const res = await authedFetch(
+        `${API_BASE}/api/auth/profile`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            birthDate,
+            sex,
+            heightCm: Number(heightCm),
+            activityLevel,
+            goalType,
+          }),
+        },
+        getToken,
+      );
       if (res.ok) {
         await queryClient.invalidateQueries({ queryKey: ["current-user"] });
         toast({ title: t.settings.profileSaved });
@@ -109,21 +115,24 @@ export default function SettingsPage() {
     }
     setSavingReminders(true);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/reminders`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          remindersEnabled: effectiveEnabled,
-          reminderBreakfast,
-          reminderLunch,
-          reminderDinner,
-          reminderDailyLog,
-          reminderWeeklyWeighIn,
-          weighInDay,
-          weighInTime,
-        }),
-      });
+      const res = await authedFetch(
+        `${API_BASE}/api/auth/reminders`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            remindersEnabled: effectiveEnabled,
+            reminderBreakfast,
+            reminderLunch,
+            reminderDinner,
+            reminderDailyLog,
+            reminderWeeklyWeighIn,
+            weighInDay,
+            weighInTime,
+          }),
+        },
+        getToken,
+      );
       if (res.ok) {
         await queryClient.invalidateQueries({ queryKey: ["current-user"] });
         toast({ title: t.reminders.saved });
