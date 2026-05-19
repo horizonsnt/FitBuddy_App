@@ -1,12 +1,14 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Apple, BarChart3, Target, Home, ClipboardList, Sun, Moon, Users, LogOut } from "lucide-react";
+import { Activity, Apple, BarChart3, Target, Home, ClipboardList, Sun, Moon, Users, LogOut, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
 import { useApp } from "@/contexts/app-context";
 import { useClerk } from "@clerk/react";
 import { Button } from "@/components/ui/button";
 import { UsernamePrompt } from "@/components/username-prompt";
+import { ProfileSetup } from "@/components/profile-setup";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useReminderScheduler } from "@/hooks/use-reminder-scheduler";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -15,6 +17,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { theme, toggleTheme, language, setLanguage, t } = useApp();
   const { data: user } = useCurrentUser();
   const { signOut } = useClerk();
+  useReminderScheduler();
 
   const NAV_ITEMS = [
     { href: "/dashboard", label: t.nav.dashboard, icon: Home },
@@ -24,6 +27,7 @@ export function Layout({ children }: { children: ReactNode }) {
     { href: "/goals", label: t.nav.goals, icon: Target },
     { href: "/log", label: t.nav.activityLog, icon: ClipboardList },
     { href: "/friends", label: t.nav.friends, icon: Users },
+    { href: "/settings", label: t.nav.settings, icon: Settings },
   ];
 
   const displayName = user?.username ?? "";
@@ -35,6 +39,7 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       <UsernamePrompt />
+      <ProfileSetup />
       {/* Sidebar */}
       <aside className="hidden md:flex w-64 flex-col border-r border-border bg-card">
         {/* Logo */}
