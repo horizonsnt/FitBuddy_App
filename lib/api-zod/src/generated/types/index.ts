@@ -27,6 +27,8 @@ export * from './exerciseLogInput';
 export * from './exerciseLogInputCategory';
 export * from './food';
 export * from './foodInput';
+export * from './foodScanInput';
+export * from './foodScanResult';
 export * from './friendRequest';
 export * from './friendRequestStatus';
 export * from './friendWithSummary';

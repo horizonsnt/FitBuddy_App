@@ -242,6 +242,24 @@ export interface DashboardSummary {
   exerciseCount: number;
   /** @nullable */
   currentWeight?: number | null;
+  currentStreak: number;
+  longestStreak: number;
+}
+
+export interface FoodScanInput {
+  imageBase64: string;
+}
+
+export interface FoodScanResult {
+  name: string;
+  nameRo?: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  servingSize: number;
+  servingUnit: string;
+  confidence: number;
 }
 
 export interface DailyNutritionSummary {

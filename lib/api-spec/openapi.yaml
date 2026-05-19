@@ -276,6 +276,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/Goals"
 
+  /ai/scan-food:
+    post:
+      operationId: scanFoodPhoto
+      tags: [ai]
+      summary: Analyze a food photo with AI and return nutrition estimates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FoodScanInput"
+      responses:
+        "200":
+          description: Food analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodScanResult"
+        "400":
+          description: Invalid image
+        "500":
+          description: AI analysis failed
+
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -824,7 +847,7 @@ components:
 
     DashboardSummary:
       type: object
-      required: [date, caloriesConsumed, caloriesBurned, caloriesGoal, caloriesRemaining, protein, carbs, fat, proteinGoal, carbsGoal, fatGoal, waterGlasses, exerciseCount]
+      required: [date, caloriesConsumed, caloriesBurned, caloriesGoal, caloriesRemaining, protein, carbs, fat, proteinGoal, carbsGoal, fatGoal, waterGlasses, exerciseCount, currentStreak, longestStreak]
       properties:
         date:
           type: string
@@ -854,6 +877,40 @@ components:
           type: integer
         currentWeight:
           type: ["number", "null"]
+        currentStreak:
+          type: integer
+        longestStreak:
+          type: integer
+
+    FoodScanInput:
+      type: object
+      required: [imageBase64]
+      properties:
+        imageBase64:
+          type: string
+
+    FoodScanResult:
+      type: object
+      required: [name, calories, protein, carbs, fat, servingSize, servingUnit, confidence]
+      properties:
+        name:
+          type: string
+        nameRo:
+          type: string
+        calories:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        servingSize:
+          type: number
+        servingUnit:
+          type: string
+        confidence:
+          type: number
 
     DailyNutritionSummary:
       type: object

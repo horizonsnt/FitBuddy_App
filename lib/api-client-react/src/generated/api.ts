@@ -33,6 +33,8 @@ import type {
   ExerciseLogInput,
   Food,
   FoodInput,
+  FoodScanInput,
+  FoodScanResult,
   FriendRequest,
   FriendWithSummary,
   GetActivityLogParams,
@@ -1188,6 +1190,77 @@ export const useUpdateGoals = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUpdateGoalsMutationOptions(options));
+    }
+
+export const getScanFoodPhotoUrl = () => {
+
+
+
+
+  return `/api/ai/scan-food`
+}
+
+/**
+ * @summary Analyze a food photo with AI and return nutrition estimates
+ */
+export const scanFoodPhoto = async (foodScanInput: FoodScanInput, options?: RequestInit): Promise<FoodScanResult> => {
+
+  return customFetch<FoodScanResult>(getScanFoodPhotoUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      foodScanInput,)
+  }
+);}
+
+
+
+
+export const getScanFoodPhotoMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scanFoodPhoto>>, TError,{data: BodyType<FoodScanInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof scanFoodPhoto>>, TError,{data: BodyType<FoodScanInput>}, TContext> => {
+
+const mutationKey = ['scanFoodPhoto'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof scanFoodPhoto>>, {data: BodyType<FoodScanInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  scanFoodPhoto(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ScanFoodPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof scanFoodPhoto>>>
+    export type ScanFoodPhotoMutationBody = BodyType<FoodScanInput>
+    export type ScanFoodPhotoMutationError = ErrorType<void>
+
+    /**
+ * @summary Analyze a food photo with AI and return nutrition estimates
+ */
+export const useScanFoodPhoto = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scanFoodPhoto>>, TError,{data: BodyType<FoodScanInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof scanFoodPhoto>>,
+        TError,
+        {data: BodyType<FoodScanInput>},
+        TContext
+      > => {
+      return useMutation(getScanFoodPhotoMutationOptions(options));
     }
 
 export const getGetDashboardSummaryUrl = (params?: GetDashboardSummaryParams,) => {

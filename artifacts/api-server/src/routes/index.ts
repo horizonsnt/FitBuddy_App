@@ -9,6 +9,7 @@ import goalsRouter from "./goals";
 import dashboardRouter from "./dashboard";
 import activityRouter from "./activity";
 import friendsRouter from "./friends";
+import aiRouter from "./ai";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(goalsRouter);
 router.use(dashboardRouter);
 router.use(activityRouter);
 router.use(friendsRouter);
+router.use(aiRouter);
 
 export default router;

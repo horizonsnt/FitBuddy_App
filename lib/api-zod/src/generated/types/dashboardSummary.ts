@@ -22,4 +22,6 @@ export interface DashboardSummary {
   exerciseCount: number;
   /** @nullable */
   currentWeight?: number | null;
+  currentStreak: number;
+  longestStreak: number;
 }

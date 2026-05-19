@@ -336,6 +336,26 @@ export const UpdateGoalsResponse = zod.object({
 
 
 /**
+ * @summary Analyze a food photo with AI and return nutrition estimates
+ */
+export const ScanFoodPhotoBody = zod.object({
+  "imageBase64": zod.string()
+})
+
+export const ScanFoodPhotoResponse = zod.object({
+  "name": zod.string(),
+  "nameRo": zod.string().optional(),
+  "calories": zod.number(),
+  "protein": zod.number(),
+  "carbs": zod.number(),
+  "fat": zod.number(),
+  "servingSize": zod.number(),
+  "servingUnit": zod.string(),
+  "confidence": zod.number()
+})
+
+
+/**
  * @summary Get today's dashboard summary
  */
 export const GetDashboardSummaryQueryParams = zod.object({
@@ -356,7 +376,9 @@ export const GetDashboardSummaryResponse = zod.object({
   "fatGoal": zod.number(),
   "waterGlasses": zod.number(),
   "exerciseCount": zod.number(),
-  "currentWeight": zod.number().nullish()
+  "currentWeight": zod.number().nullish(),
+  "currentStreak": zod.number(),
+  "longestStreak": zod.number()
 })
 
 

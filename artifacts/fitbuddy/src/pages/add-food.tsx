@@ -5,7 +5,7 @@ import type { Food } from "@workspace/api-client-react";
 import { useLocation, useSearch } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Plus, ScanLine, Loader2 } from "lucide-react";
+import { Search, Plus, ScanLine, Loader2, Camera, X, CheckCircle, AlertCircle } from "lucide-react";
 import { getTodayStr } from "@/lib/date-utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,6 +26,18 @@ interface OFFProduct {
     sodium_100g?: number;
   };
   serving_size?: string;
+}
+
+interface AIScanResult {
+  name: string;
+  nameRo?: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  servingSize: number;
+  servingUnit: string;
+  confidence: number;
 }
 
 function normalize(s: string): string {
@@ -56,6 +68,15 @@ function foodDisplayName(food: Food, language: string): string {
   return food.name;
 }
 
+function toBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function AddFood() {
   const [, setLocation] = useLocation();
   const searchStr = useSearch();
@@ -71,6 +92,13 @@ export default function AddFood() {
   const [barcodeState, setBarcodeState] = useState<"idle" | "looking" | "found" | "notfound">("idle");
   const [scannedFood, setScannedFood] = useState<OFFProduct | null>(null);
   const [scannedBarcode, setScannedBarcode] = useState<string | null>(null);
+
+  const [showPhotoScanner, setShowPhotoScanner] = useState(false);
+  const [photoState, setPhotoState] = useState<"idle" | "analyzing" | "result" | "error">("idle");
+  const [aiResult, setAiResult] = useState<AIScanResult | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const { data: allFoods = [], isLoading } = useListFoods();
 
@@ -146,6 +174,64 @@ export default function AddFood() {
     }
   };
 
+  const handlePhotoSelected = async (file: File) => {
+    const base64 = await toBase64(file);
+    setPreviewUrl(base64);
+    setPhotoState("analyzing");
+
+    try {
+      const res = await fetch("/api/ai/scan-food", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: base64 }),
+      });
+      if (!res.ok) throw new Error("AI scan failed");
+      const result: AIScanResult = await res.json();
+      setAiResult(result);
+      setPhotoState("result");
+    } catch {
+      setPhotoState("error");
+    }
+  };
+
+  const handleLogAiFood = async () => {
+    if (!aiResult) return;
+    const foodData = {
+      name: aiResult.name,
+      nameRo: aiResult.nameRo,
+      calories: Math.round(aiResult.calories),
+      protein: Math.round(aiResult.protein * 10) / 10,
+      carbs: Math.round(aiResult.carbs * 10) / 10,
+      fat: Math.round(aiResult.fat * 10) / 10,
+      servingSize: aiResult.servingSize,
+      servingUnit: aiResult.servingUnit,
+    };
+    try {
+      const res = await fetch("/api/foods", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(foodData),
+      });
+      const created = await res.json();
+      handleAdd(created.id);
+      setShowPhotoScanner(false);
+    } catch {
+      // silently fail
+    }
+  };
+
+  const resetPhotoScanner = () => {
+    setPhotoState("idle");
+    setAiResult(null);
+    setPreviewUrl(null);
+  };
+
+  const confidenceLabel = (c: number) => {
+    if (c >= 0.8) return { label: t.addFood.confidenceHigh, color: "text-green-500", icon: <CheckCircle className="w-4 h-4" /> };
+    if (c >= 0.5) return { label: t.addFood.confidenceMedium, color: "text-yellow-500", icon: <AlertCircle className="w-4 h-4" /> };
+    return { label: t.addFood.confidenceLow, color: "text-red-500", icon: <AlertCircle className="w-4 h-4" /> };
+  };
+
   const mealLabel = () => {
     const map: Record<DiaryEntryInputMealType, string> = {
       breakfast: t.diary.breakfast,
@@ -163,6 +249,131 @@ export default function AddFood() {
           onDetected={handleBarcodeDetected}
           onClose={() => setShowScanner(false)}
         />
+      )}
+
+      {/* AI Photo Scanner Modal */}
+      {showPhotoScanner && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-background rounded-2xl w-full max-w-md shadow-2xl">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <div>
+                <h2 className="font-bold text-lg">{t.addFood.photoScanTitle}</h2>
+                <p className="text-sm text-muted-foreground">{t.addFood.photoScanSubtitle}</p>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => { setShowPhotoScanner(false); resetPhotoScanner(); }}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {photoState === "idle" && (
+                <div className="space-y-3">
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => e.target.files?.[0] && handlePhotoSelected(e.target.files[0])}
+                  />
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => e.target.files?.[0] && handlePhotoSelected(e.target.files[0])}
+                  />
+                  <Button className="w-full h-14 text-base gap-3" onClick={() => cameraInputRef.current?.click()}>
+                    <Camera className="w-5 h-5" />
+                    {t.addFood.takePhoto}
+                  </Button>
+                  <Button variant="outline" className="w-full h-14 text-base gap-3" onClick={() => photoInputRef.current?.click()}>
+                    <Search className="w-5 h-5" />
+                    {t.addFood.uploadPhoto}
+                  </Button>
+                </div>
+              )}
+
+              {photoState === "analyzing" && (
+                <div className="space-y-4">
+                  {previewUrl && (
+                    <img src={previewUrl} alt="food" className="w-full h-48 object-cover rounded-xl" />
+                  )}
+                  <div className="flex items-center justify-center gap-3 p-4 bg-muted/40 rounded-xl">
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                    <p className="font-medium text-sm">{t.addFood.analyzing}</p>
+                  </div>
+                </div>
+              )}
+
+              {photoState === "result" && aiResult && (
+                <div className="space-y-4">
+                  {previewUrl && (
+                    <img src={previewUrl} alt="food" className="w-full h-40 object-cover rounded-xl" />
+                  )}
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-semibold text-primary uppercase tracking-wider">{t.addFood.scanResult}</p>
+                        <h3 className="font-bold text-xl mt-0.5">
+                          {language === "ro" && aiResult.nameRo ? aiResult.nameRo : aiResult.name}
+                        </h3>
+                        {language === "ro" && aiResult.nameRo && aiResult.nameRo !== aiResult.name && (
+                          <p className="text-xs text-muted-foreground">{aiResult.name}</p>
+                        )}
+                      </div>
+                      <div className={`flex items-center gap-1 text-xs font-medium ${confidenceLabel(aiResult.confidence).color}`}>
+                        {confidenceLabel(aiResult.confidence).icon}
+                        <span>{confidenceLabel(aiResult.confidence).label}</span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-2 text-center">
+                      <div className="bg-muted/50 rounded-lg p-2">
+                        <p className="text-lg font-bold text-primary">{Math.round(aiResult.calories)}</p>
+                        <p className="text-xs text-muted-foreground">kcal</p>
+                      </div>
+                      <div className="bg-chart-2/10 rounded-lg p-2">
+                        <p className="text-lg font-bold text-chart-2">{Math.round(aiResult.protein)}g</p>
+                        <p className="text-xs text-muted-foreground">{t.dashboard.protein}</p>
+                      </div>
+                      <div className="bg-chart-1/10 rounded-lg p-2">
+                        <p className="text-lg font-bold text-chart-1">{Math.round(aiResult.carbs)}g</p>
+                        <p className="text-xs text-muted-foreground">{t.dashboard.carbs}</p>
+                      </div>
+                      <div className="bg-chart-3/10 rounded-lg p-2">
+                        <p className="text-lg font-bold text-chart-3">{Math.round(aiResult.fat)}g</p>
+                        <p className="text-xs text-muted-foreground">{t.dashboard.fat}</p>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-muted-foreground text-center">{t.addFood.aiDisclaimer}</p>
+
+                    <div className="flex gap-2">
+                      <Button variant="outline" className="flex-1" onClick={resetPhotoScanner}>
+                        {t.addFood.scanAgain}
+                      </Button>
+                      <Button className="flex-1" onClick={handleLogAiFood} disabled={addEntry.isPending}>
+                        <Plus className="w-4 h-4 mr-1" />
+                        {t.addFood.logThisFood}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {photoState === "error" && (
+                <div className="space-y-4 text-center">
+                  <div className="text-4xl">📷</div>
+                  <p className="text-muted-foreground text-sm">AI couldn't analyze this photo. Try a clearer image.</p>
+                  <Button variant="outline" className="w-full" onClick={resetPhotoScanner}>
+                    {t.addFood.scanAgain}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       <div className="space-y-6 max-w-2xl mx-auto">
@@ -199,6 +410,17 @@ export default function AddFood() {
           >
             <ScanLine className="w-5 h-5" />
             <span className="hidden sm:inline">{t.addFood.scanBarcode}</span>
+          </Button>
+          <Button
+            variant="outline"
+            className="h-12 px-4 flex-shrink-0 gap-2 border-primary/40 text-primary hover:bg-primary/5"
+            onClick={() => {
+              resetPhotoScanner();
+              setShowPhotoScanner(true);
+            }}
+          >
+            <Camera className="w-5 h-5" />
+            <span className="hidden sm:inline">{t.addFood.scanPhoto}</span>
           </Button>
         </div>
 
