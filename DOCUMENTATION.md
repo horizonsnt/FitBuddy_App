@@ -15,7 +15,8 @@
 7. [API-ul aplicației](#7-api-ul-aplicației)
 8. [Internaționalizare (RO / EN)](#8-internaționalizare-ro--en)
 9. [Ghid de utilizare](#9-ghid-de-utilizare)
-10. [Concluzii](#10-concluzii)
+10. [Funcționalități avansate](#10-funcționalități-avansate)
+11. [Concluzii](#11-concluzii)
 
 ---
 
@@ -26,9 +27,15 @@
 **FitBuddy** este o aplicație web complexă pentru urmărirea nutriției și a activității fizice, inspirată din aplicații precum MyFitnessPal. Aplicația permite utilizatorilor:
 
 - să-și înregistreze mesele zilnice și să monitorizeze caloriile consumate
-- să-și loghze antrenamentele și caloriile arse
-- să-și seteze obiective personalizate (calorii, macronutrienți, greutate)
+- să-și logheze antrenamentele și caloriile arse
+- să-și seteze obiective personalizate (calorii, macronutrienți, greutate), cu sugestii automate calculate pe baza profilului
 - să-și urmărească progresul în timp prin grafice
+- să-și planifice mesele pe o săptămână întreagă (Meal Plan)
+- să copieze rapid mesele dintr-o zi în alta
+- să marcheze alimentele preferate pentru acces rapid
+- să deblocheze realizări (achievements) pe măsură ce ating obiective
+- să primească reminder-e (notificări browser) pentru mese și cântăriri
+- să scaneze coduri de bare sau să identifice mâncarea din fotografii folosind AI
 - să adauge prieteni și să compare progresul
 
 ### 1.2. Obiectivele proiectului
@@ -98,9 +105,12 @@ FitBuddy este organizat ca un **monorepo** cu mai multe pachete independente, ge
 │                       Browser (Client)                       │
 │  ┌────────────────────────────────────────────────────────┐ │
 │  │  React + Vite (port 23201)                             │ │
-│  │  - Pagini: Dashboard, Diary, Exercise, Progress, etc.  │ │
+│  │  - Pagini: Dashboard, Diary, Add Food, Exercise,       │ │
+│  │    Progress, Goals, Meal Plan, Achievements,           │ │
+│  │    Friends, Activity Log, Settings                     │ │
 │  │  - Componente shadcn/ui                                │ │
 │  │  - Clerk React (UI autentificare)                      │ │
+│  │  - Helper `authedFetch` pentru token Bearer Clerk      │ │
 │  └────────────────────────────────────────────────────────┘ │
 └──────────────────────────┬──────────────────────────────────┘
                            │
@@ -113,7 +123,8 @@ FitBuddy este organizat ca un **monorepo** cu mai multe pachete independente, ge
 │  │  Middleware: pino-http, cors, clerkMiddleware          │ │
 │  │  Rute: /api/auth, /api/diary, /api/exercises,          │ │
 │  │        /api/foods, /api/goals, /api/dashboard,         │ │
-│  │        /api/weight, /api/friends                       │ │
+│  │        /api/weight, /api/friends, /api/activity,       │ │
+│  │        /api/achievements, /api/ai                      │ │
 │  └────────────────────────────────────────────────────────┘ │
 └──────────────────────────┬──────────────────────────────────┘
                            │
@@ -122,7 +133,8 @@ FitBuddy este organizat ca un **monorepo** cu mai multe pachete independente, ge
 ┌──────────────────────────▼──────────────────────────────────┐
 │                    PostgreSQL Database                       │
 │  Tabele: users, foods, diary_entries, exercises,             │
-│          weight_entries, goals, friendships                  │
+│          weight_entries, goals, friendships,                 │
+│          food_favorites, achievements_unlocked, activity     │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -168,21 +180,25 @@ fitbuddy/
 │   │   │   │   ├── authMiddleware.ts        # requireAuth
 │   │   │   │   └── clerkProxyMiddleware.ts  # Proxy Clerk pentru producție
 │   │   │   └── routes/
-│   │   │       ├── index.ts     # Agregare rute
-│   │   │       ├── auth.ts      # Provisioning user + username
-│   │   │       ├── dashboard.ts # Sumar zilnic
-│   │   │       ├── diary.ts     # Jurnal alimentar
-│   │   │       ├── exercises.ts # Antrenamente
-│   │   │       ├── foods.ts     # Bază de date alimente
-│   │   │       ├── goals.ts     # Obiective nutriționale
-│   │   │       ├── weight.ts    # Înregistrări greutate
-│   │   │       └── friends.ts   # Sistem de prieteni
-│   │   ├── build.mjs            # Script esbuild
+│   │   │       ├── index.ts          # Agregare rute
+│   │   │       ├── auth.ts           # User, username, profil, reminder-e
+│   │   │       ├── dashboard.ts      # Sumar zilnic + raport săptămânal
+│   │   │       ├── diary.ts          # Jurnal + copy-day/meal + range
+│   │   │       ├── exercises.ts      # Antrenamente
+│   │   │       ├── foods.ts          # Bază de date alimente
+│   │   │       ├── favorites.ts      # Alimente favorite
+│   │   │       ├── goals.ts          # Obiective nutriționale
+│   │   │       ├── weight.ts         # Înregistrări greutate
+│   │   │       ├── friends.ts        # Sistem de prieteni
+│   │   │       ├── activity.ts       # Feed de activitate
+│   │   │       ├── achievements.ts   # Realizări deblocate
+│   │   │       └── ai.ts             # Scan AI fotografii (OpenAI)
+│   │   ├── build.mjs                 # Script esbuild
 │   │   └── package.json
 │   │
 │   └── fitbuddy/                # Aplicația React
 │       ├── src/
-│       │   ├── App.tsx          # Rutarea + ClerkProvider
+│       │   ├── App.tsx          # Rutarea + ClerkProvider + token bridge
 │       │   ├── main.tsx         # Entry point
 │       │   ├── index.css        # Stiluri globale Tailwind
 │       │   ├── pages/
@@ -191,21 +207,30 @@ fitbuddy/
 │       │   │   ├── add-food.tsx
 │       │   │   ├── exercise.tsx
 │       │   │   ├── progress.tsx
-│       │   │   ├── goals.tsx
-│       │   │   ├── log.tsx
+│       │   │   ├── goals.tsx           # cu sugestie macro inteligentă
+│       │   │   ├── meal-plan.tsx       # planificator săptămânal
+│       │   │   ├── achievements.tsx    # ecran realizări
+│       │   │   ├── settings.tsx        # profil + reminder-e
+│       │   │   ├── log.tsx             # jurnal de activitate
 │       │   │   ├── friends.tsx
-│       │   │   └── landing.tsx
+│       │   │   ├── landing.tsx
+│       │   │   └── not-found.tsx
 │       │   ├── components/
 │       │   │   ├── layout.tsx          # Sidebar + mobile nav
+│       │   │   ├── profile-setup.tsx   # Wizard profil corporal
 │       │   │   ├── username-prompt.tsx # Dialog alegere username
 │       │   │   ├── barcode-scanner.tsx
 │       │   │   └── ui/                 # Componente shadcn/ui
 │       │   ├── contexts/
 │       │   │   └── app-context.tsx     # Limbă, temă, traduceri
 │       │   ├── hooks/
-│       │   │   └── use-current-user.ts # Hook utilizator curent
+│       │   │   ├── use-current-user.ts
+│       │   │   ├── use-favorites.ts    # favorite + toggle optimist
+│       │   │   └── use-achievements.ts
 │       │   └── lib/
-│       │       └── translations.ts     # Traduceri RO / EN
+│       │       ├── translations.ts     # Traduceri RO / EN
+│       │       ├── authed-fetch.ts     # Helper fetch cu token Bearer
+│       │       └── diary-api.ts        # Copy-day, copy-meal, range
 │       ├── public/
 │       │   └── logo.svg
 │       ├── vite.config.ts
@@ -219,13 +244,15 @@ fitbuddy/
 │   │   ├── src/
 │   │   │   ├── index.ts
 │   │   │   └── schema/
-│   │   │       ├── auth.ts      # users, sessions
-│   │   │       ├── foods.ts
-│   │   │       ├── diary.ts
+│   │   │       ├── auth.ts           # users (+ profil, reminder-e), sessions
+│   │   │       ├── foods.ts          # cu nameRo, brand, fiber, sugar, sodium
+│   │   │       ├── diary.ts          # cu coloana is_plan
 │   │   │       ├── exercises.ts
 │   │   │       ├── weight.ts
 │   │   │       ├── goals.ts
-│   │   │       └── friendships.ts
+│   │   │       ├── friendships.ts
+│   │   │       ├── favorites.ts      # food_favorites
+│   │   │       └── achievements.ts   # achievements_unlocked
 │   │   └── drizzle.config.ts
 │   └── ui/                      # Componente UI partajate
 │
@@ -252,6 +279,20 @@ Stochează informațiile utilizatorilor. ID-ul corespunde identificatorului din 
 | `first_name` | varchar | Prenume (opțional) |
 | `last_name` | varchar | Nume (opțional) |
 | `profile_image_url` | varchar | URL imagine profil |
+| `birth_date` | date | Data nașterii (pentru calcul BMR) |
+| `sex` | varchar(16) | `male` / `female` / `other` |
+| `height_cm` | numeric(5,1) | Înălțimea în centimetri |
+| `activity_level` | varchar(24) | `sedentary` / `light` / `moderate` / `very_active` / `extra_active` |
+| `goal_type` | varchar(16) | `lose` / `maintain` / `gain` |
+| `profile_completed` | boolean | Marcat după completarea wizard-ului de profil |
+| `reminders_enabled` | boolean | Pornire/oprire generală reminder-e |
+| `reminder_breakfast` | varchar(5) | Oră reminder mic dejun (HH:MM) |
+| `reminder_lunch` | varchar(5) | Oră reminder prânz |
+| `reminder_dinner` | varchar(5) | Oră reminder cină |
+| `reminder_daily_log` | boolean | Reminder zilnic de logare |
+| `reminder_weekly_weigh_in` | boolean | Reminder săptămânal de cântărire |
+| `weigh_in_day` | integer | Ziua săptămânii pentru cântărire (0 = duminică) |
+| `weigh_in_time` | varchar(5) | Ora cântăririi |
 | `created_at` | timestamp | Data înregistrării |
 | `updated_at` | timestamp | Ultima actualizare |
 
@@ -261,13 +302,20 @@ Baza de date cu alimente, fiecare având informații nutriționale.
 
 | Coloană | Tip | Descriere |
 |---------|-----|-----------|
-| `id` | integer (PK) | ID alimentar |
-| `name` | varchar | Numele alimentului |
-| `calories_per_serving` | numeric | Calorii per porție |
-| `protein_per_serving` | numeric | Proteine (g) |
-| `carbs_per_serving` | numeric | Carbohidrați (g) |
-| `fat_per_serving` | numeric | Grăsimi (g) |
-| `serving_size` | varchar | Mărimea porției (ex. "100g") |
+| `id` | serial (PK) | ID alimentar |
+| `name` | text | Numele alimentului (EN) |
+| `name_ro` | text | Numele alimentului (RO, opțional) |
+| `brand` | text | Brand-ul (opțional) |
+| `calories` | real | Calorii per porție |
+| `protein` | real | Proteine (g) |
+| `carbs` | real | Carbohidrați (g) |
+| `fat` | real | Grăsimi (g) |
+| `fiber` | real | Fibre (g, opțional) |
+| `sugar` | real | Zahăr (g, opțional) |
+| `sodium` | real | Sodiu (mg, opțional) |
+| `serving_size` | real | Mărimea porției (numeric) |
+| `serving_unit` | text | Unitatea (ex. „g", „ml", „buc") |
+| `created_at` | timestamp | Data adăugării |
 
 ### 5.3. `diary_entries`
 
@@ -276,11 +324,12 @@ Baza de date cu alimente, fiecare având informații nutriționale.
 | Coloană | Tip | Descriere |
 |---------|-----|-----------|
 | `id` | serial (PK) | ID intrare |
-| `user_id` | varchar (FK) | Utilizatorul |
+| `user_id` | text | Utilizatorul |
 | `food_id` | integer (FK) | Alimentul consumat |
-| `meal` | enum | breakfast / lunch / dinner / snack |
-| `servings` | numeric | Numărul de porții |
-| `date` | date | Data consumului |
+| `meal_type` | text | `breakfast` / `lunch` / `dinner` / `snack` |
+| `servings` | real | Numărul de porții |
+| `date` | text | Data consumului (YYYY-MM-DD) |
+| `is_plan` | boolean | `true` = intrare planificată (Meal Plan), `false` = consumată |
 | `created_at` | timestamp | Momentul logării |
 
 ### 5.4. `exercises`
@@ -333,6 +382,28 @@ Relațiile dintre utilizatori (cereri de prietenie, prieteni acceptați).
 | `status` | enum | pending / accepted / declined |
 | `created_at` | timestamp | Data cererii |
 
+### 5.8. `food_favorites`
+
+Alimentele marcate ca preferate de fiecare utilizator. Constrângere `UNIQUE(user_id, food_id)` ca să nu poată exista duplicate.
+
+| Coloană | Tip | Descriere |
+|---------|-----|-----------|
+| `id` | serial (PK) | ID |
+| `user_id` | text | Utilizatorul |
+| `food_id` | integer (FK → foods) | Alimentul preferat |
+| `created_at` | timestamp | Când a fost marcat |
+
+### 5.9. `achievements_unlocked`
+
+Realizările deblocate de utilizator. Cheia (`achievement_key`) identifică tipul realizării (ex. `first_food`, `seven_day_streak`, `weight_goal_hit`). Constrângere `UNIQUE(user_id, achievement_key)`.
+
+| Coloană | Tip | Descriere |
+|---------|-----|-----------|
+| `id` | serial (PK) | ID |
+| `user_id` | text | Utilizatorul |
+| `achievement_key` | text | Cheia realizării |
+| `unlocked_at` | timestamp | Când a fost deblocată |
+
 ---
 
 ## 6. Autentificarea utilizatorilor
@@ -355,12 +426,14 @@ Instanța Clerk este **gestionată automat de Replit**, deci nu necesită config
 1. Utilizatorul accesează /sign-in sau /sign-up
 2. Clerk afișează formularul (UI customizat în RO/EN)
 3. La înregistrare cu succes → Clerk creează contul și o sesiune
-4. Frontend-ul cheamă GET /api/auth/user
+4. Frontend-ul cheamă GET /api/auth/user (cu token Bearer Clerk)
 5. Serverul verifică sesiunea cu clerkMiddleware (getAuth(req).userId)
 6. Dacă userul nu există în DB → este creat (JIT provisioning)
 7. Dacă userul nu are username → se afișează dialogul de alegere
 8. Userul setează un username unic → POST /api/auth/username
-9. Username-ul apare în bara laterală
+9. Dacă profilul corporal nu este completat → wizard ProfileSetup
+   (data nașterii, sex, înălțime, nivel de activitate, obiectiv)
+10. Username-ul și profilul sunt salvate; userul intră în aplicație
 ```
 
 ### 6.3. Alegerea username-ului
@@ -385,6 +458,31 @@ Deoarece atributul `username` nu este activat în mod nativ pe instanța Clerk g
 - Verifică starea de autentificare cu `<Show when="signed-in">`
 - Redirecționează utilizatorii neautentificați către pagina de landing
 
+### 6.5. Helper-ul `authedFetch`
+
+Pentru ca toate apelurile către API să trimită automat token-ul Bearer Clerk, frontend-ul folosește un helper unic:
+
+```ts
+// artifacts/fitbuddy/src/lib/authed-fetch.ts
+export async function authedFetch(
+  getToken: GetToken,
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const token = await getToken();
+  return fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: {
+      ...(init.headers ?? {}),
+      Authorization: token ? `Bearer ${token}` : "",
+      "Content-Type": "application/json",
+    },
+  });
+}
+```
+
+Toți consumatorii (hook-uri, pagini, dialog-uri) primesc `getToken` din `useAuth()` (Clerk) și îl pasează către `authedFetch`. În acest fel nu există nicio rută care să rateze atașarea token-ului, iar rutele API răspund consistent cu 401 când token-ul lipsește.
+
 ---
 
 ## 7. API-ul aplicației
@@ -406,6 +504,8 @@ Contractul este definit în `lib/api-spec/openapi.yaml`, iar Orval generează au
 |--------|-----|-----------|
 | GET | `/api/auth/user` | Returnează utilizatorul curent (cu provisioning JIT) |
 | POST | `/api/auth/username` | Setează username-ul (validare + unicitate) |
+| POST | `/api/auth/profile` | Salvează profilul corporal (data nașterii, sex, înălțime, nivel activitate, obiectiv) |
+| PATCH | `/api/auth/reminders` | Actualizează preferințele de reminder-e |
 
 #### Dashboard
 
@@ -417,16 +517,28 @@ Contractul este definit în `lib/api-spec/openapi.yaml`, iar Orval generează au
 
 | Metodă | URL | Descriere |
 |--------|-----|-----------|
-| GET | `/api/diary?date=YYYY-MM-DD` | Intrările pentru o zi |
+| GET | `/api/diary?date=YYYY-MM-DD` | Intrările pentru o zi (acceptă și date viitoare pentru plan) |
+| GET | `/api/diary/range?from=&to=` | Toate intrările dintr-un interval (folosit de Meal Plan) |
 | POST | `/api/diary/entries` | Adaugă aliment la o masă |
+| POST | `/api/diary/copy-day` | Copiază toate mesele dintr-o zi în alta |
+| POST | `/api/diary/copy-meal` | Copiază o singură masă într-o altă zi/masă |
 | DELETE | `/api/diary/entries/:id` | Șterge o intrare |
 
 #### Baza de alimente
 
 | Metodă | URL | Descriere |
 |--------|-----|-----------|
-| GET | `/api/foods/search?q=...` | Caută alimente după nume |
+| GET | `/api/foods/search?q=...` | Caută alimente după nume (cu flag `isFavorite`) |
+| GET | `/api/foods/favorites` | Lista alimentelor preferate ale utilizatorului |
 | POST | `/api/foods` | Adaugă un aliment nou (custom) |
+| POST | `/api/foods/:id/favorite` | Marchează un aliment ca preferat |
+| DELETE | `/api/foods/:id/favorite` | Scoate un aliment dintre preferate |
+
+#### AI / Scanare
+
+| Metodă | URL | Descriere |
+|--------|-----|-----------|
+| POST | `/api/ai/scan-food` | Trimite o fotografie; AI-ul (OpenAI Vision) returnează numele și valorile nutriționale estimate |
 
 #### Antrenamente
 
@@ -457,6 +569,18 @@ Contractul este definit în `lib/api-spec/openapi.yaml`, iar Orval generează au
 | GET | `/api/friends` | Lista de prieteni |
 | POST | `/api/friends` | Trimite o cerere de prietenie |
 | PATCH | `/api/friends/:id` | Acceptă / refuză o cerere |
+
+#### Activitate
+
+| Metodă | URL | Descriere |
+|--------|-----|-----------|
+| GET | `/api/activity` | Feed cronologic cu acțiunile recente (alimente, antrenamente, greutate) |
+
+#### Realizări (Achievements)
+
+| Metodă | URL | Descriere |
+|--------|-----|-----------|
+| GET | `/api/achievements` | Lista completă a realizărilor cu starea (deblocată / blocată) și data deblocării |
 
 ### 7.3. Tratarea erorilor
 
@@ -516,7 +640,8 @@ Limba aleasă este reținută în `localStorage`.
 3. **Înregistrare** — introduce adresa de email și o parolă (sau folosește Google)
 4. **Verificare email** — confirmă codul primit pe email
 5. **Alegerea username-ului** — la prima conectare apare un dialog modal care cere alegerea unui username unic (3-30 caractere, doar litere, cifre, dash și underscore)
-6. **Acces la dashboard** — odată setat username-ul, utilizatorul este redirecționat la tabloul de bord
+6. **Profil corporal** — un al doilea wizard cere data nașterii, sex, înălțime, nivel de activitate și obiectivul (slăbire / menținere / acumulare). Aceste date sunt folosite pentru sugestia automată de calorii și macronutrienți.
+7. **Acces la dashboard** — odată setat username-ul și completat profilul, utilizatorul este redirecționat la tabloul de bord
 
 ### 9.2. Tabloul de bord (Dashboard)
 
@@ -548,13 +673,23 @@ Permite înregistrarea meselor zilnice, organizate pe categorii:
 
 - Click pe iconița de ștergere de lângă alimentul respectiv
 
+**Acțiuni rapide în jurnal:**
+
+- **Stea** lângă fiecare aliment → adaugă/scoate din favorite (toggle optimist)
+- **„Copiază ieri"** — copiază toate mesele zilei anterioare în ziua curentă
+- **„Copiază din..."** — alegi orice altă zi din calendar și aduci mesele de acolo
+- **Copiere per-masă** — butonul de pe fiecare secțiune (Mic dejun / Prânz / Cină / Gustări) copiază doar acea masă
+
 ### 9.4. Adăugarea de alimente
 
-Pagina de adăugare oferă **trei moduri** de căutare:
+Pagina de adăugare oferă **patru moduri** de căutare:
 
 1. **Căutare text** — scrii numele alimentului în câmpul de căutare
-2. **Scanare cod de bare** — folosești camera dispozitivului pentru a scana barcode-ul produsului
-3. **Scanare AI a fotografiei** — fotografiezi mâncarea și AI-ul estimează valorile nutriționale
+2. **Filtru „Favorite"** — afișează doar alimentele marcate cu stea
+3. **Scanare cod de bare** — folosești camera dispozitivului pentru a scana barcode-ul produsului (rezultatele provin din Open Food Facts și se importă automat în baza locală)
+4. **Scanare AI a fotografiei** — fotografiezi mâncarea, OpenAI Vision identifică alimentul și completează valorile nutriționale; le poți edita înainte de salvare
+
+Fiecare rezultat are un buton de stea pentru a-l marca ca preferat — următoarea dată va apărea în filtrul „Favorite".
 
 ### 9.5. Exerciții
 
@@ -609,7 +744,52 @@ Sistem social ce permite:
 - **Acceptarea / refuzarea cererilor primite**
 - **Vizualizarea progresului prietenilor** — sumarul lor zilnic (calorii, antrenamente)
 
-### 9.10. Setări rapide din bara laterală
+### 9.10. Plan de mese (Meal Plan)
+
+Pagina **Plan de mese** afișează un grid săptămânal cu 7 zile × 4 mese. Permite:
+
+- **Planificarea în avans** — adaugi alimente la date viitoare (intrări marcate `is_plan = true`)
+- **Vizualizarea săptămânii** — totaluri calorice pe zi
+- **Copiere rapidă** între zile (același mecanism ca în jurnal)
+- **Promovarea** unei intrări planificate în intrare reală (consumată) odată ce ziua sosește
+
+### 9.11. Realizări (Achievements)
+
+Pagina **Realizări** afișează toate badge-urile disponibile cu pictogramă, descriere și starea (deblocat / blocat + dată). Exemple:
+
+- Prima logare de aliment
+- Streak de 7 zile consecutive
+- Atingerea greutății-țintă
+- Prima săptămână cu obiectivul caloric îndeplinit zilnic
+
+Când dashboard-ul detectează o realizare nouă la încărcare, apare un toast de notificare.
+
+### 9.12. Sugestie macro inteligentă (Goals)
+
+În pagina **Obiective**, butonul **„Sugerează pe baza profilului"** calculează automat:
+
+- **BMR** prin formula Mifflin–St Jeor (folosind vârsta, sexul, înălțimea, greutatea curentă)
+- **TDEE** = BMR × multiplicator de activitate (sedentary → extra_active)
+- **Țintă calorică** ajustată după obiectiv (`lose`: -500 kcal, `maintain`: 0, `gain`: +300)
+- **Split macro** adaptat obiectivului (de ex. proteine mai mari pentru slăbire, carbohidrați mai mari pentru acumulare)
+
+Valorile sunt doar pre-completate; utilizatorul trebuie să apese **Salvează** pentru a le aplica.
+
+### 9.13. Setări
+
+Pagina **Setări** centralizează preferințele:
+
+- **Profil corporal** — editezi data nașterii, sexul, înălțimea, nivelul de activitate, obiectivul
+- **Reminder-e** (notificări browser)
+  - Pornire generală + ore separate pentru mic dejun / prânz / cină
+  - Reminder zilnic de logare
+  - Reminder săptămânal de cântărire (zi + oră)
+- **Temă** — comutator întunecat / luminos
+- **Limbă** — RO / EN
+
+Notificările folosesc API-ul nativ `Notification` al browser-ului și un scheduler client-side.
+
+### 9.14. Setări rapide din bara laterală
 
 În partea de jos a sidebar-ului:
 
@@ -620,9 +800,88 @@ Sistem social ce permite:
 
 ---
 
-## 10. Concluzii
+## 10. Funcționalități avansate
 
-### 10.1. Rezultate obținute
+Această secțiune descrie pe scurt mecanismele tehnice din spatele funcționalităților adăugate recent.
+
+### 10.1. Plan de mese și intrările `is_plan`
+
+Tabelul `diary_entries` are coloana `is_plan` (boolean, default `false`). Intrările planificate:
+
+- nu contribuie la totalul caloric „consumat" din ziua respectivă
+- sunt afișate în pagina **Meal Plan** ca pre-completare
+- pot fi convertite în intrări reale (set `is_plan = false`) când sosește ziua
+
+Endpoint-ul `GET /api/diary/range?from=&to=` returnează toate intrările dintr-un interval și este folosit pentru a desena grila săptămânală.
+
+### 10.2. Copierea zilelor și a meselor
+
+- `POST /api/diary/copy-day` — încarcă toate intrările (food_id, meal_type, servings) din `fromDate` și le inserează în `toDate`
+- `POST /api/diary/copy-meal` — copiază doar intrările unei mese (`fromMeal`) într-o țintă (`toDate`, `toMeal`)
+
+Ambele endpoint-uri sunt idempotente la nivel de UI (apar butoane de undo în toast).
+
+### 10.3. Favorite
+
+Tabelul `food_favorites` (cu `UNIQUE(user_id, food_id)`) reține preferatele fiecărui utilizator. Hook-ul `use-favorites.ts` face toggle optimist:
+
+1. La click pe stea, query-ul `foods/search` este modificat optimist (flag `isFavorite`)
+2. Cererea către `POST/DELETE /api/foods/:id/favorite` rulează în fundal
+3. La eroare → rollback automat și toast
+
+### 10.4. Realizări (Achievements)
+
+Endpoint-ul `GET /api/achievements` calculează la cerere starea fiecărei realizări pe baza datelor existente (diary, exercises, weight). Când o realizare este îndeplinită pentru prima oară, este persistată în `achievements_unlocked` cu timestamp. Lista deblocate este afișată în pagina dedicată și verificată la fiecare montare a dashboard-ului (pentru toast-uri).
+
+### 10.5. Sugestie macro inteligentă
+
+Formula Mifflin–St Jeor pentru BMR:
+
+```
+Bărbați:  BMR = 10·greutate(kg) + 6.25·înălțime(cm) − 5·vârstă + 5
+Femei:    BMR = 10·greutate(kg) + 6.25·înălțime(cm) − 5·vârstă − 161
+```
+
+Multiplicatori de activitate aplicați peste BMR:
+
+| Nivel | Multiplicator |
+|-------|---------------|
+| sedentary | 1.2 |
+| light | 1.375 |
+| moderate | 1.55 |
+| very_active | 1.725 |
+| extra_active | 1.9 |
+
+Apoi caloriile sunt ajustate după `goalType`, iar split-ul macro este derivat dintr-o tabelă fixă în funcție de obiectiv.
+
+### 10.6. Scan AI pentru alimente
+
+Endpoint-ul `POST /api/ai/scan-food` primește o fotografie codată base64, o trimite către OpenAI Vision (model `gpt-4o-mini`) cu un prompt structurat și parsează răspunsul JSON conform schemei Zod. Rezultatul este afișat în UI cu posibilitate de editare înainte de salvare.
+
+### 10.7. Reminder-e (notificări browser)
+
+Reminder-ele sunt programate **client-side** dintr-un scheduler care:
+
+1. Citește preferințele user-ului din `GET /api/auth/user`
+2. Calculează următorul timestamp pentru fiecare reminder activ
+3. Folosește `setTimeout` + API-ul nativ `Notification`
+4. Cere permisiunea utilizatorului prima oară
+
+Avantaj: nu necesită un serviciu push extern. Limitare: notificările apar doar când tab-ul este deschis sau aplicația este instalată ca PWA.
+
+### 10.8. Securitate prin `authedFetch`
+
+Toate apelurile către `/api` din frontend trec prin helper-ul unic `authedFetch`, care atașează automat token-ul Bearer Clerk. Astfel:
+
+- nu există rute „uitate" fără autentificare
+- token-ul este preluat la fiecare cerere (deci sesiunile expirate sunt detectate corect)
+- erorile 401 sunt tratate central
+
+---
+
+## 11. Concluzii
+
+### 11.1. Rezultate obținute
 
 FitBuddy reprezintă o implementare completă și funcțională a unei aplicații moderne de urmărire nutrițională, cu următoarele realizări tehnice:
 
@@ -633,17 +892,18 @@ FitBuddy reprezintă o implementare completă și funcțională a unei aplicați
 - **UI accesibil și responsive** — shadcn/ui și Tailwind 4 pentru o experiență consistentă pe desktop și mobil
 - **Internaționalizare** — română și engleză, cu posibilitate ușoară de adăugare a altor limbi
 
-### 10.2. Posibile extensii viitoare
+### 11.2. Posibile extensii viitoare
 
 - **Aplicație mobilă nativă** (iOS / Android) folosind același API
-- **Notificări push** pentru reminder-e de logare
+- **Notificări push reale** (Web Push API + service worker), nu doar reminder-e client-side
 - **Integrare cu wearable-uri** (Apple Watch, Fitbit, Garmin)
 - **Rețete personalizate** cu calcul automat al valorilor nutriționale
 - **AI coach** care oferă recomandări pe baza istoricului
 - **Export PDF** al rapoartelor săptămânale/lunare
 - **Multi-factor authentication (MFA)** pentru securitate sporită
+- **Sincronizarea offline** completă pentru jurnal (în prezent doar consultare cache)
 
-### 10.3. Lecții învățate
+### 11.3. Lecții învățate
 
 Construirea FitBuddy a evidențiat importanța:
 
